@@ -1,0 +1,73 @@
+# =============================================================================
+# wuyaxv.dev — Docker Compose
+#
+# 使用方式：
+#
+#   静态模式（默认，超轻量 ~25MB，无 API 路由）：
+#     cp .env.example .env
+#     docker compose up -d --build
+#
+#   SSR 模式（支持访问统计 + 管理后台 API）：
+#     cp .env.example .env   # 填入 TURSO_* / ADMIN_PASSWORD / ENCRYPTION_KEY
+#     在 config.yaml 中设置 tracking.enabled: true
+#     docker compose --profile ssr up -d --build
+#
+# 环境变量（见 .env.example）：
+#   - TURSO_DB_URL / TURSO_AUTH_TOKEN  Turso 数据库凭证
+#   - ADMIN_PASSWORD                 管理后台密码
+#   - ENCRYPTION_KEY                  IP 哈希密钥（32 字节 hex）
+#
+# 注意：访问统计开关通过 config.yaml 中的 tracking.enabled 控制
+# =============================================================================
+
+services:
+  # ── Static mode ──────────────────────────────────────────────────────────
+  site:
+    build:
+      context: .
+      args:
+        - TURSO_DB_URL=${TURSO_DB_URL:-}
+        - TURSO_AUTH_TOKEN=${TURSO_AUTH_TOKEN:-}
+        - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+        - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
+    container_name: wuyaxv-site
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    profiles: [""]  # default profile (no --profile flag)
+
+  # ── SSR mode ─────────────────────────────────────────────────────────────
+  site-ssr:
+    build:
+      context: .
+      dockerfile: Dockerfile.ssr
+      args:
+        - TURSO_DB_URL=${TURSO_DB_URL:-}
+        - TURSO_AUTH_TOKEN=${TURSO_AUTH_TOKEN:-}
+        - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+        - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
+    container_name: wuyaxv-site-ssr
+    ports:
+      - "4321:4321"
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=4321
+      - TURSO_DB_URL=${TURSO_DB_URL:-}
+      - TURSO_AUTH_TOKEN=${TURSO_AUTH_TOKEN:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4321/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    profiles: ["ssr"]

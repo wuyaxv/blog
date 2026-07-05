@@ -1,0 +1,194 @@
+<div class="stats-timeline">
+  <div class="stats-header">
+    <span class="stats-title">Traffic Timeline</span>
+    <div class="day-buttons">
+      <button class="day-btn active" data-days="7">7d</button>
+      <button class="day-btn" data-days="1">24h</button>
+      <button class="day-btn" data-days="30">30d</button>
+      <button class="day-btn" data-days="90">90d</button>
+    </div>
+  </div>
+  <div id="timeline-chart" style="width:100%;height:300px;"></div>
+</div>
+
+<style>
+  .stats-timeline {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+  .stats-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+  .stats-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .day-buttons {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .day-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-family: var(--font-body);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .day-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .day-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  @media (max-width: 640px) {
+    #timeline-chart { height: 240px !important; }
+    .day-btn { font-size: 0.7rem; padding: 0.15rem 0.35rem; }
+  }
+</style>
+
+<script>
+  import * as echarts from "echarts";
+
+  function getColors() {
+    const theme = document.documentElement.getAttribute("data-theme");
+    return {
+      primary: theme === "dark" ? "#a898c4" : "#8b7aa0",
+      secondary: theme === "dark" ? "#7a9a7a" : "#6b8a6b",
+      grid: theme === "dark" ? "#2a2a27" : "#e5e2dc",
+      text: theme === "dark" ? "#a09d98" : "#4f4d4a",
+      tooltipBg: theme === "dark" ? "#252420" : "#ffffff",
+    };
+  }
+
+  function buildOption(data: any[], colors: Record<string,string>, isHourly: boolean) {
+    const dates = data.map((d: any) =>
+      isHourly ? d.date.slice(11, 16) : d.date.slice(5)
+    );
+    const pv = data.map((d: any) => d.pv);
+    const uv = data.map((d: any) => d.uv);
+    return {
+      tooltip: {
+        trigger: "axis",
+        backgroundColor: colors.tooltipBg,
+        borderColor: colors.grid,
+        borderWidth: 1,
+        textStyle: { fontSize: 12, color: colors.text },
+      },
+      legend: {
+        data: ["PV", "UV"],
+        textStyle: { fontSize: 11, color: colors.text },
+        top: 0,
+        right: 0,
+        icon: "circle",
+        itemWidth: 8,
+        itemHeight: 8,
+      },
+      grid: { left: 40, right: 16, top: 32, bottom: 24 },
+      xAxis: {
+        type: "category",
+        data: dates,
+        axisLine: { lineStyle: { color: colors.grid } },
+        axisTick: { show: false },
+        axisLabel: { fontSize: 10, color: colors.text },
+        splitLine: { show: false },
+      },
+      yAxis: {
+        type: "value",
+        splitLine: { lineStyle: { color: colors.grid, type: "dashed" } },
+        axisLabel: { fontSize: 10, color: colors.text },
+        axisLine: { show: false },
+        axisTick: { show: false },
+      },
+      series: [
+        {
+          name: "PV",
+          type: "line",
+          smooth: true,
+          symbol: "circle",
+          symbolSize: 4,
+          lineStyle: { width: 2, color: colors.primary },
+          itemStyle: { color: colors.primary },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: colors.primary + "33" },
+              { offset: 1, color: colors.primary + "00" },
+            ]),
+          },
+          data: pv,
+        },
+        {
+          name: "UV",
+          type: "line",
+          smooth: true,
+          symbol: "circle",
+          symbolSize: 4,
+          lineStyle: { width: 2, color: colors.secondary },
+          itemStyle: { color: colors.secondary },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: colors.secondary + "33" },
+              { offset: 1, color: colors.secondary + "00" },
+            ]),
+          },
+          data: uv,
+        },
+      ],
+    };
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const el = document.getElementById("timeline-chart");
+    if (!el) return;
+    const chart = echarts.init(el);
+    let currentDays = 7;
+
+    function fetchData(days: number) {
+      const token = sessionStorage.getItem("token") || "";
+      fetch(`/api/stats/timeline?days=${days}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          chart.setOption(buildOption(data, getColors(), days === 1));
+          chart.resize();
+        })
+        .catch(() => {});
+    }
+
+    const observer = new MutationObserver(() => {
+      chart.setOption(buildOption([], getColors(), currentDays === 1), true);
+      fetchData(currentDays);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    el.parentElement?.querySelectorAll(".day-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el.parentElement?.querySelectorAll(".day-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentDays = Number(btn.getAttribute("data-days"));
+        fetchData(currentDays);
+      });
+    });
+
+    fetchData(currentDays);
+
+    window.addEventListener("resize", () => chart.resize());
+  });
+</script>

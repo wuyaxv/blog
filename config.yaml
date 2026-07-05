@@ -1,0 +1,115 @@
+# =============================================================================
+# wuyaxv.dev — site configuration
+# =============================================================================
+
+# ── site identity ──────────────────────────────────────────────────────────
+site:
+  title: Notes From the Underground
+  description: personal blog
+  favicon: /favicon.svg
+  og_image: /opengraph.jpg
+
+# ── theme ──────────────────────────────────────────────────────────────────
+theme:
+  default: light
+
+# ── seo ────────────────────────────────────────────────────────────────────
+seo:
+  robots: "index, follow"
+  twitter_card: summary_large_image
+
+# ── fonts ──────────────────────────────────────────────────────────────────
+fonts:
+  google: "https://fonts.loli.net/css2?family=Source+Code+Pro:ital,wght@0,400;0,500&display=swap"
+  lxgw_cdn: "https://registry.npmmirror.com/lxgw-wenkai-webfont/latest/files/style.css"
+  katex_cdn: "https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css"
+  font_awesome_cdn: "/assets/fa/css/all.min.css"
+
+# ── i18n ───────────────────────────────────────────────────────────────────
+i18n:
+  default_lang: en
+  cookie_name: lang
+  cookie_max_age_seconds: 31536000
+  translations:
+    zh:
+      blog: "博客"
+      about: "关于"
+      toc: "目录"
+      contact: "联系"
+      email: "邮箱"
+      colophon: "关于本站"
+      backToBlog: "← 博客"
+      allRightsReserved: "保留所有权利。"
+      pageNotFound: "Oooooops. 页面未找到"
+      backHome: "返回首页"
+    en:
+      blog: "Blog"
+      about: "About"
+      toc: "Contents"
+      contact: "Contact"
+      email: "Email"
+      colophon: "Colophon"
+      backToBlog: "← Blog"
+      allRightsReserved: "All rights reserved."
+      pageNotFound: "Oooooops. Page not found"
+      backHome: "Back home"
+
+# ── nav ────────────────────────────────────────────────────────────────────
+nav:
+  links:
+    - i18n_key: blog
+      href: /
+    - i18n_key: about
+      href: /about
+
+# ── about page ─────────────────────────────────────────────────────────────
+# bio text supports Markdown-style hyperlinks: [text](https://example.com)
+# Links open in a new tab with rel="noopener". javascript: and data: URLs
+# are blocked. The bio arrays are rendered as separate paragraphs.
+about:
+  bio_zh:
+    - "我是一名软件工程师 + 软件安全研究员，目前主要关注AI驱动的软件分析技术。"
+    - "PGP 公钥: [7D52 AF50 D771 DA23 BAFC  2ABC 2540 4225 AF85 8E35](https://keyserver.ubuntu.com/pks/lookup?search=7D52AF50D771DA23BAFC2ABC25404225AF858E35&fingerprint=on&op=index)"
+
+  bio_en:
+    - "I'm a software engineer with a keen interest in security research. My work focuses on AI-driven software analysis."
+    - "PGP public key: [7D52 AF50 D771 DA23 BAFC  2ABC 2540 4225 AF85 8E35](https://keyserver.ubuntu.com/pks/lookup?search=7D52AF50D771DA23BAFC2ABC25404225AF858E35&fingerprint=on&op=index)"
+
+# ── contacts ───────────────────────────────────────────────────────────────
+# icon: Font Awesome 6 class (e.g. fa-brands fa-github).
+# In config.yaml you cannot write SVG tags directly (YAML syntax conflicts),
+# so custom assets (like xiaohongshu) either use text fallback or the
+# project's own SVG files under public/icons/.
+contacts:
+#  - platform: github
+#    url: https://github.com/wuyaxv
+#    label: wuyaxv
+#    icon: fa-brands fa-github
+#  - platform: x
+#    url: https://x.com/wuyaxv
+#    label: '@wuyaxv'
+#    icon: fa-brands fa-x-twitter
+#  - platform: xiaohongshu
+#    url: https://www.xiaohongshu.com/user/profile/123456
+#    label: "wuyaxv"
+#    icon: ""
+#    custom_svg: /icons/xiaohongshu.svg
+  - platform: telegram
+    url: https://t.me/m3ursau1t
+    label: '@m3ursau1t'
+    icon: fa-brands fa-telegram
+  - platform: email
+    url: "mailto:wuyaxu@proton.me"
+    label: "wuyaxu [at] proton [dot] me"
+    #icon: fa-solid fa-envelope
+
+# ── footer ─────────────────────────────────────────────────────────────────
+footer:
+  copyright_holder: Yaxu Wu
+  blog_url: https://blog.wuyaxu.com
+
+# ── tracking ───────────────────────────────────────────────────────────────
+# Sensitive credentials (TURSO_DB_URL, TURSO_AUTH_TOKEN, ADMIN_PASSWORD,
+# ENCRYPTION_KEY) MUST stay in .env / Vercel env vars.
+tracking:
+  enabled: true

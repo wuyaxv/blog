@@ -1,0 +1,28 @@
+---
+import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
+import Menu from "../components/Menu.astro";
+import Footer from "../components/Footer.astro";
+import Toggles from "../components/Toggles.astro";
+import PostList from "../components/PostList.astro";
+import { getCollection } from "astro:content";
+
+import { site } from "../config";
+
+const posts = (await getCollection("blog")).filter(
+  (p) => p.data.status !== "draft",
+);
+posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+---
+
+<Base title={site.title}>
+  <Toggles />
+  <Menu />
+  <main>
+    <div class="content-container">
+      <Nav />
+      <PostList posts={posts} />
+    </div>
+  </main>
+  <Footer />
+</Base>

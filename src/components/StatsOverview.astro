@@ -1,0 +1,93 @@
+<div class="stats-grid" id="stats-overview">
+  <div class="stat-card">
+    <span class="stat-number" id="stat-total-pv">--</span>
+    <span class="stat-label">Total PV</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number" id="stat-total-uv">--</span>
+    <span class="stat-label">Total UV</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number" id="stat-today-pv">--</span>
+    <span class="stat-label">Today PV</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number" id="stat-today-uv">--</span>
+    <span class="stat-label">Today UV</span>
+  </div>
+</div>
+
+<style>
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+  }
+
+  .stat-card {
+    border: 1px solid var(--border);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .stat-number {
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+    letter-spacing: 0.04em;
+  }
+
+  @media (max-width: 640px) {
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .stat-card {
+      padding: 0.75rem;
+    }
+    .stat-number {
+      font-size: 1.25rem;
+    }
+    .stat-label {
+      font-size: 0.7rem;
+    }
+  }
+</style>
+
+<script>
+  (async function () {
+    const token = sessionStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const res = await fetch("/api/stats/summary", {
+        headers: {
+          Authorization: "Bearer " + token,
+        },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const setText = (id: string, val: number) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val.toLocaleString();
+      };
+
+      setText("stat-total-pv", data.total_pv);
+      setText("stat-total-uv", data.total_uv);
+      setText("stat-today-pv", data.today_pv);
+      setText("stat-today-uv", data.today_uv);
+    } catch {
+      // silently fail
+    }
+  })();
+</script>

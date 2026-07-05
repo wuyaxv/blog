@@ -1,0 +1,118 @@
+---
+import "../styles/global.css";
+import VisitTracker from "../components/VisitTracker.astro";
+import { isTrackingEnabled } from "../lib/db";
+import { site, seo, theme, fonts, i18n } from "../config";
+
+const trackingEnabled = await isTrackingEnabled();
+
+interface Props {
+  title: string;
+  description?: string;
+  lang?: string;
+  ogImage?: string;
+  ogType?: string;
+  publishDate?: Date;
+}
+
+const {
+  title,
+  description = site.description,
+  lang = i18n.default_lang,
+  ogImage = site.og_image,
+  ogType = "website",
+  publishDate,
+} = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const ogImageURL = new URL(ogImage, Astro.site);
+---
+
+<!doctype html>
+<html lang={lang} data-theme={theme.default} data-default-theme={theme.default} data-default-lang={i18n.default_lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <link rel="icon" type="image/svg+xml" href={site.favicon} />
+
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={ogImageURL} />
+    <meta property="og:site_name" content={site.title} />
+    <meta property="og:locale" content={lang === "zh" ? "zh_CN" : "en_US"} />
+    <meta name="twitter:card" content={seo.twitter_card} />
+    {publishDate && (
+      <meta property="article:published_time" content={publishDate.toISOString()} />
+    )}
+
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="alternate" type="application/rss+xml" title={`${site.title} RSS`} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="robots" content={seo.robots} />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://registry.npmmirror.com; style-src 'self' 'unsafe-inline' https://registry.npmmirror.com https://fonts.loli.net; font-src 'self' https://registry.npmmirror.com https://gstatic.loli.net; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
+
+    {fonts.google && (
+      <>
+        <link rel="preconnect" href="https://fonts.loli.net" />
+        <link rel="preconnect" href="https://gstatic.loli.net" crossorigin />
+        <link href={fonts.google} rel="stylesheet" />
+      </>
+    )}
+    <link rel="stylesheet" href={fonts.lxgw_cdn} />
+    <link rel="stylesheet" href={fonts.katex_cdn} />
+    <link rel="stylesheet" href={fonts.font_awesome_cdn} />
+
+    <script is:inline>
+      (function() {
+        var h = document.documentElement;
+        var t = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : h.getAttribute('data-default-theme'));
+        h.setAttribute('data-theme', t);
+        var l = (document.cookie.match(/(?:^|;\s*)lang=([^;]*)/) || [])[1] || h.getAttribute('data-default-lang');
+        h.setAttribute('data-lang', l);
+      })();
+    </script>
+  </head>
+  <body>
+    <slot />
+    {trackingEnabled && <VisitTracker />}
+    <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js" crossorigin="anonymous">
+    </script>
+    <script
+      defer
+      src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"
+      crossorigin="anonymous"
+      onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"
+    >
+    </script>
+    <script>
+      (function(){
+        document.querySelectorAll('pre').forEach(function(p) {
+          var wrapper = document.createElement('div');
+          wrapper.className = 'code-wrapper';
+          if (p.parentNode) {
+            p.parentNode.insertBefore(wrapper, p);
+            wrapper.appendChild(p);
+          }
+
+          var b = document.createElement('button');
+          b.className = 'copy-btn';
+          b.textContent = 'Copy';
+          b.addEventListener('click', function() {
+            navigator.clipboard.writeText(p.textContent || '').then(function() {
+              b.textContent = 'Copied!';
+              setTimeout(function() { b.textContent = 'Copy' }, 2000);
+            });
+          });
+          wrapper.appendChild(b);
+        });
+      })();
+    </script>
+  </body>
+</html>

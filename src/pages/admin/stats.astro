@@ -1,0 +1,94 @@
+---
+import Admin from "../../layouts/Admin.astro";
+import StatsOverview from "../../components/StatsOverview.astro";
+import StatsTimeline from "../../components/StatsTimeline.astro";
+import StatsGeoMap from "../../components/StatsGeoMap.astro";
+import StatsPageRank from "../../components/StatsPageRank.astro";
+import StatsRealtime from "../../components/StatsRealtime.astro";
+import { isTrackingEnabled } from "../../lib/db";
+
+export const prerender = false;
+
+const trackingEnabled = await isTrackingEnabled();
+---
+
+<Admin title="Dashboard">
+  <main class="dashboard">
+    <div class="dashboard-inner">
+      {!trackingEnabled && (
+        <div class="tracking-banner">
+          <p>访问统计功能未开启。在 <code>config.yaml</code> 中设置 <code>tracking.enabled: true</code> 并配置 Turso 数据库后启用。</p>
+        </div>
+      )}
+      <StatsOverview />
+
+      <div class="chart-grid">
+        <StatsTimeline />
+        <StatsGeoMap />
+        <StatsPageRank />
+        <StatsRealtime />
+      </div>
+    </div>
+  </main>
+</Admin>
+
+<style>
+  .dashboard {
+    padding: 2rem 1rem;
+  }
+
+  .dashboard-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .tracking-banner {
+    border: 1px solid var(--border);
+    background: var(--code-bg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .tracking-banner code {
+    color: var(--accent);
+  }
+
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  @media (max-width: 768px) {
+    .chart-grid {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+    .dashboard {
+      padding: 1rem 0.75rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .dashboard {
+      padding: 0.75rem 0.5rem;
+    }
+    .dashboard-inner {
+      overflow-x: hidden;
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    const token = sessionStorage.getItem("token");
+    if (!token) {
+      window.location.href = "/admin/login";
+      return;
+    }
+  })();
+</script>

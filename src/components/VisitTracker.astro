@@ -1,0 +1,20 @@
+<script>
+  (function () {
+    if (sessionStorage.getItem("_v")) return;
+    sessionStorage.setItem("_v", "1");
+
+    const path = location.pathname;
+    const referer = document.referrer || "";
+    const language = navigator.language || "";
+    const screenSize = `${screen.width}x${screen.height}`;
+
+    fetch("/api/visit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path, referer, language, screenSize }),
+    })
+      .then((r) => r.json())
+      .then((d) => { if (!d.ok) console.error("[tracking] visit failed"); })
+      .catch(() => {});
+  })();
+</script>

@@ -1,0 +1,32 @@
+---
+const { href, label, lang } = Astro.props;
+---
+
+<span class="post-lang-switch" id="post-lang-switch" data-href={href} data-target-lang={lang}>{label}</span>
+
+<script is:inline>
+  var sw = document.getElementById("post-lang-switch");
+  if (sw) {
+    sw.style.cursor = "pointer";
+    sw.addEventListener("click", function() {
+      document.cookie = "lang=" + (sw.getAttribute("data-target-lang") || "en") + ";path=/;max-age=31536000;SameSite=Lax";
+      window.location.href = sw.getAttribute("data-href") || "/";
+    });
+  }
+</script>
+
+<style>
+  .post-lang-switch {
+    display: inline-block;
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+    border: 1px solid var(--border);
+    padding: 0.15rem 0.5rem;
+    letter-spacing: 0.03em;
+  }
+
+  .post-lang-switch:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+</style>

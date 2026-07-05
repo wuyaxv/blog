@@ -1,0 +1,66 @@
+---
+import { config } from "../config";
+const i18nJson = JSON.stringify(config.i18n.translations);
+---
+
+<button
+  class="toggle-btn toggle-lang"
+  data-default-lang={config.i18n.default_lang}
+  data-cookie-name={config.i18n.cookie_name}
+  data-max-age={config.i18n.cookie_max_age_seconds}
+  data-i18n-map={i18nJson}
+>中</button>
+
+<script is:inline>
+  (function() {
+    if (window.__langInitDone) return;
+    window.__langInitDone = true;
+
+    window.addEventListener("DOMContentLoaded", function() {
+      var html = document.documentElement;
+      var btns = document.querySelectorAll(".toggle-lang");
+      if (!btns.length) return;
+
+      var btn = btns[0];
+      var defaultLang = btn.getAttribute("data-default-lang");
+      var cookieName = btn.getAttribute("data-cookie-name");
+      var maxAge = btn.getAttribute("data-max-age");
+      var raw = JSON.parse(btn.getAttribute("data-i18n-map") || "{}");
+      var map = {};
+      for (var l in raw) {
+        for (var k in raw[l]) {
+          map[k] = map[k] || {};
+          map[k][l] = raw[l][k];
+        }
+      }
+
+      function getLang() {
+        return html.getAttribute("data-lang") || defaultLang;
+      }
+
+      function applyI18n() {
+        var lang = getLang();
+        document.querySelectorAll("[data-i18n]").forEach(function(el) {
+          var key = el.getAttribute("data-i18n");
+          if (map[key]) el.textContent = map[key][lang] || map[key].en;
+        });
+      }
+
+      btns.forEach(function(b) {
+        b.textContent = getLang() === "zh" ? "EN" : "中";
+      });
+
+      applyI18n();
+
+      btns.forEach(function(b) {
+        b.addEventListener("click", function() {
+          var next = getLang() === "zh" ? "en" : "zh";
+          html.setAttribute("data-lang", next);
+          document.cookie = cookieName + "=" + next + ";path=/;max-age=" + maxAge + ";SameSite=Lax";
+          btns.forEach(function(x) { x.textContent = next === "zh" ? "EN" : "中"; });
+          applyI18n();
+        });
+      });
+    });
+  })();
+</script>

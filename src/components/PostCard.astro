@@ -1,0 +1,19 @@
+---
+import { formatDate } from "../lib/utils";
+
+const { post } = Astro.props;
+const { data, id } = post;
+---
+
+<li class="post-card">
+  <div class="post-meta">
+    <time class="post-date" datetime={data.date.toISOString().split("T")[0]}>
+      {formatDate(data.date)}
+    </time>
+    <span class={`post-tag tag-${data.tag}`}>{data.tag}</span>
+  </div>
+  <h2 class="post-title">
+    <a href={`/posts/${id}`}>{data.title}</a>
+  </h2>
+  <p class="post-excerpt">{data.excerpt}</p>
+</li>

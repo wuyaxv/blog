@@ -1,0 +1,27 @@
+import { defineCollection } from "astro:content";
+import { z } from "astro/zod";
+import { glob } from "astro/loaders";
+
+const blog = defineCollection({
+  loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/blog" }),
+  schema: z.object({
+    title: z.string(),
+    date: z.date(),
+    tag: z.enum(["tech", "life", "math"]),
+    excerpt: z.string(),
+    lang: z.enum(["zh", "en"]).default("zh"),
+    showToc: z.boolean().default(true),
+    status: z.enum(["publish", "draft"]).default("publish"),
+    toc: z
+      .array(
+        z.object({
+          id: z.string(),
+          depth: z.number(),
+          text: z.string(),
+        })
+      )
+      .optional(),
+  }),
+});
+
+export const collections = { blog };

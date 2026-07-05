@@ -1,0 +1,89 @@
+---
+import { contacts, i18n } from "../config";
+
+function isExternal(url: string): boolean {
+  return url.startsWith("http://") || url.startsWith("https://");
+}
+
+// Collect available i18n keys across all languages
+const i18nKeySet = new Set(
+  Object.values(i18n.translations).flatMap((t) => Object.keys(t))
+);
+
+function platformDisplayName(platform: string): string {
+  return platform.charAt(0).toUpperCase() + platform.slice(1);
+}
+---
+
+<ul class="contact-list">
+  {contacts.map((c) => {
+    const hasI18n = i18nKeySet.has(c.platform);
+    const displayName = platformDisplayName(c.platform);
+    // icon mode when icon or custom_svg is configured; text mode otherwise
+    const useIcon = Boolean(c.icon || c.custom_svg);
+    return (
+      <li class="contact-item">
+        {useIcon ? (
+          c.custom_svg ? (
+            <span class="contact-icon">
+              <img src={c.custom_svg} alt={c.platform} width="16" height="16" />
+            </span>
+          ) : (
+            <span class="contact-icon">
+              <i class={c.icon!}></i>
+            </span>
+          )
+        ) : (
+          <span
+            class="contact-label"
+            {...(hasI18n ? { "data-i18n": c.platform } : {})}
+          >
+            {displayName}
+          </span>
+        )}
+        <a
+          href={c.url}
+          target={isExternal(c.url) ? "_blank" : undefined}
+          rel={isExternal(c.url) ? "noopener" : undefined}
+        >
+          {c.label}
+        </a>
+      </li>
+    );
+  })}
+</ul>
+
+<style>
+  .contact-list { list-style: none; margin: 0.5rem 0; }
+  .contact-item { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; font-size: 0.875rem; }
+  .contact-label { color: var(--text-tertiary); min-width: 5rem; }
+  .contact-icon {
+    display: flex; align-items: center;
+    width: 5rem; flex-shrink: 0;
+    color: var(--text-tertiary); font-size: 0.875rem;
+  }
+  .contact-icon img { width: 1rem; height: 1rem; display: inline; margin: 0; opacity: 0.55; vertical-align: middle; }
+  [data-theme="dark"] .contact-icon img { opacity: 0.5; }
+  .contact-item a {
+    background: linear-gradient(to right, var(--accent) 50%, var(--text) 50%);
+    background-size: 200% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-decoration: none;
+    transition: background-position 0.35s ease;
+  }
+  .contact-item a:hover {
+    background-position: 0% 0;
+  }
+  .contact-item:hover .contact-icon {
+    filter: brightness(1.3);
+  }
+  .contact-item:hover .contact-icon img {
+    opacity: 0.75;
+  }
+  [data-theme="dark"] .contact-item:hover .contact-icon img {
+    opacity: 0.7;
+  }
+</style>

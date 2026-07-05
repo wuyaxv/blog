@@ -1,0 +1,115 @@
+---
+import Base from "../../layouts/Base.astro";
+
+export const prerender = false;
+---
+
+<Base title="Admin Login">
+  <main class="login-page">
+    <div class="login-card">
+      <h1 class="login-title">Admin Login</h1>
+      <form id="login-form" class="login-form">
+        <label for="password" class="login-label">Password</label>
+        <input
+          type="password"
+          id="password"
+          class="login-input"
+          placeholder="Enter password"
+          autocomplete="current-password"
+        />
+        <button type="submit" class="login-btn">Sign In</button>
+      </form>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .login-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 1rem;
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 400px;
+    border: 1px solid var(--border);
+    padding: 2rem;
+  }
+
+  .login-title {
+    font-size: 1rem;
+    font-weight: 500;
+    margin: 0 0 1.5rem;
+    color: var(--text);
+  }
+
+  .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .login-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+  }
+
+  .login-input {
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .login-input:focus {
+    border-color: var(--accent);
+  }
+
+  .login-input::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  .login-btn {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--bg);
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: background 0.15s;
+    margin-top: 0.25rem;
+  }
+
+  .login-btn:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+</style>
+
+<script>
+  async function sha256(message: string): Promise<string> {
+    const msgBuffer = new TextEncoder().encode(message);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  const form = document.getElementById("login-form")!;
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const password = (document.getElementById("password") as HTMLInputElement).value;
+    const token = await sha256(password);
+    sessionStorage.setItem("token", token);
+    window.location.href = "/admin/stats";
+  });
+</script>

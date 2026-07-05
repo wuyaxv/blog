@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})">
+</script>
+
+<style>
+:root {
+  --bg:             #f3f1ed;
+  --text:           #1d1b1b;
+  --text-secondary: #4f4d4a;
+  --text-tertiary:  #8a8680;
+  --accent:         #8b7aa0;
+  --accent-hover:   #6d5d82;
+  --accent-dim:     rgba(139,122,160,0.08);
+  --border:         #e5e2dc;
+  --code-bg:        #eae7e1;
+  --code-text:      #3d3a36;
+
+  --syn-kw:    #8b7aa0;
+  --syn-str:   #6b8a6b;
+  --syn-cmt:   #9a9690;
+  --syn-num:   #8b7aa0;
+  --syn-built: #b07070;
+
+  --tag-tech: #8b7aa0;
+  --tag-life: #8a8070;
+
+  --max-width: 760px;
+  --toc-width: 200px;
+  --font-body: "IBM Plex Mono", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", monospace, sans-serif;
+}
+
+[data-theme="dark"] {
+  --bg:             #1c1b1a;
+  --text:           #e5e3df;
+  --text-secondary: #a09d98;
+  --text-tertiary:  #6b6864;
+  --accent:         #a898c4;
+  --accent-hover:   #c0b4d8;
+  --accent-dim:     rgba(168,152,196,0.08);
+  --border:         #2a2a27;
+  --code-bg:        #252420;
+  --code-text:      #c8c5c0;
+
+  --syn-kw:    #a898c4;
+  --syn-str:   #7a9a7a;
+  --syn-cmt:   #6b6864;
+  --syn-num:   #a898c4;
+  --syn-built: #c08080;
+
+  --tag-tech: #a898c4;
+  --tag-life: #9a9488;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--text); text-decoration: none; }
+a:hover { color: var(--accent); }
+
+img { max-width: 100%; height: auto; display: block; margin: 1.25rem auto; }
+::selection { background: var(--accent-dim); color: var(--text); }
+
+h1, h2, h3, h4 { line-height: 1.4; color: var(--text); scroll-margin-top: 2rem; }
+h1 { font-size: 1.067rem; font-weight: 500; margin: 1.5rem 0 0.75rem; }
+h2 { font-size: 1rem;     font-weight: 500; margin: 1.25rem 0 0.5rem; }
+h3 { font-size: 0.933rem; font-weight: 500; margin: 1rem 0 0.5rem; }
+h1:first-child { margin-top: 0; }
+
+p { margin: 0.5rem 0; }
+
+.toggles {
+  position: fixed; top: 1rem; right: 1rem;
+  display: flex; gap: 0.5rem; z-index: 100;
+}
+.toggle-btn {
+  background: none; border: none; cursor: pointer;
+  font-size: 0.75rem; color: var(--text-tertiary);
+  padding: 0.15rem 0.35rem; font-family: var(--font-body);
+  line-height: 1; letter-spacing: 0.04em;
+}
+.toggle-btn:hover { color: var(--text); }
+
+main { flex: 1; }
+
+.content-container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.page-nav {
+  text-align: right;
+  margin-bottom: 2rem;
+}
+.page-nav-link {
+  font-size: 0.933rem;
+  color: var(--text-tertiary);
+}
+.page-nav-link:hover { color: var(--text); }
+
+.post-list { list-style: none; }
+
+.post-card { padding: 0.75rem 0; }
+.post-card + .post-card { border-top: 1px solid var(--border); }
+
+.post-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
+.post-date { font-size: 0.75rem; color: var(--text-tertiary); }
+
+.post-tag { font-size: 0.625rem; font-weight: 400; text-transform: uppercase; letter-spacing: 0.06em; }
+.tag-tech { color: var(--tag-tech); }
+.tag-life { color: var(--tag-life); }
+
+.post-title { font-size: 1rem; font-weight: 500; margin: 0.15rem 0; }
+.post-title a { color: var(--text); }
+.post-title a:hover { color: var(--accent); }
+
+.post-excerpt {
+  font-size: 0.875rem; color: var(--text-secondary); margin: 0.15rem 0 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.post-layout {
+  display: flex; max-width: 1000px; margin: 0 auto;
+  padding: 2rem 1rem; gap: 2.5rem;
+}
+
+.toc {
+  width: var(--toc-width); flex-shrink: 0;
+  position: sticky; top: 1.5rem; align-self: flex-start;
+  max-height: calc(100vh - 3rem); overflow-y: auto;
+}
+.toc-title {
+  font-size: 0.625rem; font-weight: 400; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-tertiary); margin-bottom: 0.5rem;
+}
+.toc-list { list-style: none; }
+.toc-list li { margin-bottom: 0.25rem; }
+.toc-list a { font-size: 0.75rem; color: var(--text-tertiary); display: block; line-height: 1.5; }
+.toc-list a:hover { color: var(--accent); }
+.toc-depth-3 { padding-left: 0.75rem; }
+
+.post-content { flex: 1; min-width: 0; }
+
+.post-header { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.post-header .post-meta { margin-bottom: 0.5rem; }
+
+.post-back { font-size: 0.8125rem; color: var(--text-tertiary); display: inline-block; margin-bottom: 1rem; }
+.post-back:hover { color: var(--text); }
+
+.about-section { margin: 0.5rem 0 1.5rem; }
+.contact-list { list-style: none; margin: 0.5rem 0; }
+.contact-item { display: flex; gap: 0.75rem; margin-bottom: 0.25rem; font-size: 0.875rem; }
+.contact-label { color: var(--text-tertiary); min-width: 5rem; }
+
+pre {
+  background: var(--code-bg); color: var(--code-text);
+  padding: 0.75rem 1rem; overflow-x: auto;
+  margin: 1rem 0; font-size: 0.75rem; line-height: 1.55;
+  border: 1px solid var(--border);
+}
+code { font-family: "IBM Plex Mono", "SF Mono", Consolas, monospace; font-size: 0.75rem; }
+:not(pre) > code {
+  background: var(--code-bg); padding: 0.1rem 0.3rem; font-size: 0.75rem;
+  color: var(--syn-kw);
+}
+
+.syn-kw  { color: var(--syn-kw); }
+.syn-str { color: var(--syn-str); }
+.syn-fn  { color: var(--syn-kw); }
+.syn-cmt { color: var(--syn-cmt); font-style: italic; }
+.syn-num { color: var(--syn-num); }
+.syn-built { color: var(--syn-built); }
+
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.8125rem; }
+th, td { padding: 0.4rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
+th { font-weight: 500; color: var(--text-secondary); }
+
+blockquote {
+  border-left: 2px solid var(--accent); margin: 1rem 0;
+  padding: 0.4rem 0.8rem; color: var(--text-secondary); font-style: italic;
+}
+
+.hidden { display: none !important; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.15rem 0; }
+
+.img-placeholder {
+  width: 100%; max-width: 500px; height: 160px;
+  background: var(--code-bg); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 0.75rem; margin: 1rem auto;
+}
+
+.site-footer { margin-top: auto; }
+.footer-line { width: 100%; height: 1px; background: var(--border); }
+.footer-inner { max-width: var(--max-width); margin: 0 auto; padding: 0.4rem 1rem 0.5rem; }
+.footer-copy { font-size: 0.625rem; color: var(--text-tertiary); }
+
+@media (max-width: 768px) {
+  .post-layout { display: block; max-width: var(--max-width); }
+  .toc { display: none; }
+  .content-container, .post-layout { padding: 1.5rem 1rem; }
+  .toggles { top: 0.75rem; right: 0.75rem; }
+  .footer-inner { padding: 0.35rem 1rem 0.4rem; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="toggles">
+  <button class="toggle-btn toggle-lang">EN</button>
+  <button class="toggle-btn toggle-theme">◑</button>
+</div>
+
+<main>
+<section id="page-blog" class="page">
+  <div class="content-container">
+    <div class="page-nav">
+      <a href="#" class="page-nav-link" data-page="about" data-i18n="navAbout">关于</a>
+    </div>
+    <ul class="post-list">
+      <li class="post-card">
+        <div class="post-meta">
+          <time class="post-date" datetime="2026-05-01">2026.05.01</time>
+          <span class="post-tag tag-tech">tech</span>
+        </div>
+        <h2 class="post-title"><a href="#" data-page="post-1">Linux 内核调试手记</a></h2>
+        <p class="post-excerpt">通过 ftrace 追踪一次生产环境的内存泄漏，记录排查思路和最终修复方案。</p>
+      </li>
+      <li class="post-card">
+        <div class="post-meta">
+          <time class="post-date" datetime="2026-04-25">2026.04.25</time>
+          <span class="post-tag tag-life">life</span>
+        </div>
+        <h2 class="post-title"><a href="#" data-page="post-2">周末徒步小记</a></h2>
+        <p class="post-excerpt">杭州九溪十八涧，春天的新绿令人惊叹。用脚丈量城市的另一种可能。</p>
+      </li>
+      <li class="post-card">
+        <div class="post-meta">
+          <time class="post-date" datetime="2026-04-18">2026.04.18</time>
+          <span class="post-tag tag-tech">tech</span>
+        </div>
+        <h2 class="post-title"><a href="#" data-page="post-3">Jupyter 数据分析实战</a></h2>
+        <p class="post-excerpt">使用 Python 和 Jupyter Notebook 做一次完整的数据清洗与可视化流程。</p>
+      </li>
+      <li class="post-card">
+        <div class="post-meta">
+          <time class="post-date" datetime="2026-04-10">2026.04.10</time>
+          <span class="post-tag tag-life">life</span>
+        </div>
+        <h2 class="post-title"><a href="#" data-page="post-4">读书笔记：系统设计</a></h2>
+        <p class="post-excerpt">重读《Designing Data-Intensive Applications》，一些新的理解和想法。</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section id="page-post-1" class="page hidden">
+  <div class="post-layout">
+    <aside class="toc">
+      <div class="toc-title" data-i18n="toc">目录</div>
+      <ul class="toc-list">
+        <li><a href="#bg">背景</a></li>
+        <li><a href="#env">环境准备</a></li>
+        <li class="toc-depth-3"><a href="#kernel">内核配置</a></li>
+        <li class="toc-depth-3"><a href="#tools">工具准备</a></li>
+        <li><a href="#debug">排查过程</a></li>
+        <li><a href="#fix">修复方案</a></li>
+        <li><a href="#summary">总结</a></li>
+      </ul>
+    </aside>
+    <article class="post-content">
+      <a href="#" class="post-back" data-page="blog">← 博客</a>
+      <div class="post-header">
+        <div class="post-meta">
+          <time class="post-date" datetime="2026-05-01">2026.05.01</time>
+          <span class="post-tag tag-tech">tech</span>
+        </div>
+        <h1>Linux 内核调试手记</h1>
+      </div>
+      <p>线上服务运行一段时间后出现 OOM，但常规内存分析工具（valgrind、heaptrack）在线上环境部署困难。决定使用内核级别的 ftrace 进行追踪。本文记录完整的排查思路和最终修复方案。</p>
+      <h2 id="bg">背景</h2>
+      <p>我们的服务是一个基于 Rust 的 TCP 代理，运行在内核 6.1 LTS 上。上线两周后开始出现间歇性的 OOM Kill。通过 <code>dmesg</code> 确认被 OOM Killer 选中的正是我们的进程。但进程自身的内存占用指标（RSS）并未显著增长，怀疑是内核空间的内存泄漏。</p>
+      <h2 id="env">环境准备</h2>
+      <h3 id="kernel">内核配置</h3>
+      <p>首先确认内核启用了 ftrace 功能：</p>
+<pre><span class="syn-cmt"># 检查 ftrace 是否可用</span>
+$ <span class="syn-built">mount</span> | <span class="syn-built">grep</span> tracefs
+tracefs on /sys/kernel/tracing type tracefs (rw,nosuid,nodev,noexec,relatime)
+
+<span class="syn-cmt"># 查看可用追踪器</span>
+$ <span class="syn-built">cat</span> /sys/kernel/tracing/available_tracers
+function_graph function nop
+
+<span class="syn-cmt"># 确认 kmemleak 可用</span>
+$ <span class="syn-built">cat</span> /sys/kernel/debug/kmemleak
+</pre>
+      <h3 id="tools">工具准备</h3>
+      <p>使用 <code>trace-cmd</code> 简化 ftrace 操作：</p>
+<pre><span class="syn-cmt"># 安装 trace-cmd</span>
+$ <span class="syn-built">apt</span> install trace-cmd
+
+<span class="syn-cmt"># 追踪 kmalloc 事件</span>
+$ <span class="syn-built">trace-cmd</span> record -e kmem:kmalloc -e kmem:kfree \
+    -P <span class="syn-num">$(pidof myproxy)</span> -o trace.dat
+
+<span class="syn-cmt"># 生成调用栈报告</span>
+$ <span class="syn-built">trace-cmd</span> report trace.dat | \
+    <span class="syn-built">awk</span> <span class="syn-str">'{print $NF}'</span> | <span class="syn-built">sort</span> | <span class="syn-built">uniq</span> -c | <span class="syn-built">sort</span> -rn | <span class="syn-built">head</span>
+</pre>
+      <h2 id="debug">排查过程</h2>
+      <p>通过 <code>kmemleak</code> 扫描，发现了可疑的未释放内存块。调用栈分析表明，泄漏发生在网络子系统的 sk_buff 分配路径上：</p>
+<pre><span class="syn-cmt">// net/core/skbuff.c</span>
+<span class="syn-kw">struct</span> sk_buff *<span class="syn-fn">__netdev_alloc_skb</span>(<span class="syn-kw">struct</span> net_device *dev,
+        <span class="syn-kw">unsigned int</span> len, gfp_t gfp_mask)
+{
+    <span class="syn-kw">struct</span> sk_buff *skb;
+    skb = <span class="syn-fn">kmem_cache_alloc_node</span>(cache, gfp_mask,
+                        dev ? <span class="syn-fn">dev_to_node</span>(dev) : NUMA_NO_NODE);
+    <span class="syn-kw">if</span> (unlikely(!skb))
+        <span class="syn-kw">return</span> NULL;
+    <span class="syn-cmt">// BUG: 某些错误路径未调用 kfree_skb</span>
+    <span class="syn-kw">return</span> skb;
+}
+</pre>
+      <p>当 TCP 窗口为 <strong>零</strong> 且同时存在 SACK 选项时，一个重传路径会分配新的 sk_buff 但没有正确释放旧的引用。假设每次触发泄漏约 4KB，每秒触发 $f$ 次：</p>
+      $$L(t) = f \cdot 4096 \cdot t$$
+      <p>在 $f = 50$ 次/秒的触发频率下，约 8 小时即可耗尽 4GB 内存，与实际观测的 OOM 时间吻合。</p>
+      <div class="img-placeholder">内存增长趋势图</div>
+      <h2 id="fix">修复方案</h2>
+      <p>最终 patch——在错误路径中添加 <code>kfree_skb</code>：</p>
+<pre><span class="syn-kw">diff</span> --git a/net/core/skbuff.c b/net/core/skbuff.c
+@@ <span class="syn-num">-1234,6</span> +<span class="syn-num">1234,8</span> @@ <span class="syn-kw">struct</span> sk_buff *<span class="syn-fn">__netdev_alloc_skb</span>(...)
+        <span class="syn-kw">if</span> (unlikely(!data)) {
++           <span class="syn-fn">kfree_skb</span>(skb);
+            <span class="syn-kw">return</span> NULL;
+        }
+</pre>
+      <h2 id="summary">总结</h2>
+      <p>本次排查使用的工具对比：</p>
+      <table>
+        <thead><tr><th>工具</th><th>适用场景</th><th>性能开销</th></tr></thead>
+        <tbody>
+          <tr><td>ftrace</td><td>内核函数追踪</td><td>低</td></tr>
+          <tr><td>kmemleak</td><td>内存泄漏检测</td><td>中</td></tr>
+          <tr><td>perf</td><td>性能分析</td><td>低</td></tr>
+          <tr><td>BPF / bpftrace</td><td>动态追踪</td><td>低</td></tr>
+        </tbody>
+      </table>
+      <blockquote><p>调试内核问题需要耐心和系统性的方法。先用低开销工具缩小范围，再深入可疑路径。</p></blockquote>
+    </article>
+  </div>
+</section>
+
+<section id="page-post-2" class="page hidden">
+  <div class="post-layout">
+    <aside class="toc">
+      <div class="toc-title" data-i18n="toc">目录</div>
+      <ul class="toc-list">
+        <li><a href="#r2-route">路线</a></li>
+        <li><a href="#r2-photos">随手拍</a></li>
+        <li><a href="#r2-notes">小记</a></li>
+      </ul>
+    </aside>
+    <article class="post-content">
+      <a href="#" class="post-back" data-page="blog">← 博客</a>
+      <div class="post-header">
+        <div class="post-meta">
+          <time class="post-date" datetime="2026-04-25">2026.04.25</time>
+          <span class="post-tag tag-life">life</span>
+        </div>
+        <h1>周末徒步小记</h1>
+      </div>
+      <p>杭州九溪十八涧。春天新绿，溪水潺潺。从九溪烟树走到龙井村，大约 6 公里，走走停停两个小时。</p>
+      <h2 id="r2-route">路线</h2>
+      <p>九溪公交站 → 九溪烟树 → 九溪十八涧 → 龙井村 → 十里琅珰 → 云栖竹径。全程约 12km，累计爬升 400m。</p>
+      <div class="img-placeholder">九溪烟树</div>
+      <h2 id="r2-photos">随手拍</h2>
+      <p>四月的杭州是最好的季节——不冷不热，满眼嫩绿。溪水很浅，可以踩石头过河。龙井村到处是炒茶的香气。</p>
+      <div class="img-placeholder">龙井茶园</div>
+      <h2 id="r2-notes">小记</h2>
+      <p>徒步是一种奇妙的体验——身体在移动，大脑却在放空。走着走着，之前纠结的问题似乎也没那么重要了。</p>
+    </article>
+  </div>
+</section>
+
+<section id="page-post-3" class="page hidden">
+  <div class="post-layout">
+    <aside class="toc">
+      <div class="toc-title" data-i18n="toc">目录</div>
+      <ul class="toc-list">
+        <li><a href="#r3-intro">背景</a></li>
+        <li><a href="#r3-clean">数据清洗</a></li>
+        <li><a href="#r3-viz">可视化</a></li>
+        <li><a href="#r3-conc">结论</a></li>
+      </ul>
+    </aside>
+    <article class="post-content">
+      <a href="#" class="post-back" data-page="blog">← 博客</a>
+      <div class="post-header">
+        <div class="post-meta">
+          <time class="post-date" datetime="2026-04-18">2026.04.18</time>
+          <span class="post-tag tag-tech">tech</span>
+        </div>
+        <h1>Jupyter 数据分析实战</h1>
+      </div>
+      <p>使用 Python 和 Jupyter Notebook 对某电商平台的用户行为数据做一次完整的数据清洗与可视化流程。</p>
+      <h2 id="r3-intro">背景</h2>
+      <p>数据集包含约 10 万条用户行为记录，涵盖浏览、加购、下单等事件。</p>
+      <h2 id="r3-clean">数据清洗</h2>
+      <p>原始数据存在缺失值（约 3% 的 user_id 为空）和时间戳格式不一致的问题。</p>
+<pre><span class="syn-kw">import</span> pandas <span class="syn-kw">as</span> pd
+<span class="syn-kw">import</span> numpy <span class="syn-kw">as</span> np
+
+df = pd.<span class="syn-fn">read_csv</span>(<span class="syn-str">'user_events.csv'</span>)
+df = df.<span class="syn-fn">dropna</span>(subset=[<span class="syn-str">'user_id'</span>])
+df[<span class="syn-str">'event_time'</span>] = pd.<span class="syn-fn">to_datetime</span>(df[<span class="syn-str">'event_time'</span>])
+
+<span class="syn-cmt"># 转化漏斗</span>
+funnel = df.<span class="syn-fn">groupby</span>(<span class="syn-str">'event_type'</span>)[<span class="syn-str">'user_id'</span>].<span class="syn-fn">nunique</span>()
+<span class="syn-built">print</span>(funnel)</pre>
+      <h2 id="r3-viz">可视化</h2>
+      <p>使用 matplotlib 渲染转化漏斗图。"加购 → 下单" 环节流失约 60% 用户。</p>
+      <div class="img-placeholder">转化漏斗图</div>
+      <h2 id="r3-conc">结论</h2>
+      <p>最大流失点在购物车到支付确认环节。建议优化结算流程。</p>
+    </article>
+  </div>
+</section>
+
+<section id="page-post-4" class="page hidden">
+  <div class="post-layout">
+    <aside class="toc">
+      <div class="toc-title" data-i18n="toc">目录</div>
+      <ul class="toc-list">
+        <li><a href="#r4-why">为什么重读</a></li>
+        <li><a href="#r4-ch5">第五章：复制</a></li>
+        <li><a href="#r4-ch7">第七章：事务</a></li>
+        <li><a href="#r4-take">新理解</a></li>
+      </ul>
+    </aside>
+    <article class="post-content">
+      <a href="#" class="post-back" data-page="blog">← 博客</a>
+      <div class="post-header">
+        <div class="post-meta">
+          <time class="post-date" datetime="2026-04-10">2026.04.10</time>
+          <span class="post-tag tag-life">life</span>
+        </div>
+        <h1>读书笔记：系统设计</h1>
+      </div>
+      <p>重读 Martin Kleppmann 的 <em>Designing Data-Intensive Applications</em>，有了新的理解。</p>
+      <h2 id="r4-why">为什么重读</h2>
+      <p>第一次读是在 2023 年，当时主要在写应用层代码。两年后，经历过数据库迁移、消息队列选型和分库分表，再看这本书感受完全不同。</p>
+      <h2 id="r4-ch5">第五章：复制</h2>
+      <p>Leader-based 复制的延迟问题在实际中比书中描述的更复杂。跨地域部署时，读己之写一致性保证常与性能需求冲突。</p>
+      <h2 id="r4-ch7">第七章：事务</h2>
+      <p>"事务是种方便应用程序忽略某些并发问题和故障的抽象。" 好的系统设计是在正确性和性能之间找到平衡点。</p>
+      <h2 id="r4-take">新理解</h2>
+      <p>每一个数据系统的设计决策都是一组 trade-off。关键是理解你的数据模型、访问模式和一致性需求。</p>
+    </article>
+  </div>
+</section>
+
+<section id="page-about" class="page hidden">
+  <div class="content-container">
+    <div class="page-nav">
+      <a href="#" class="page-nav-link" data-page="blog" data-i18n="navBlog">博客</a>
+    </div>
+    <div class="about-section">
+      <div class="lang-zh">
+        <p>全栈工程师，base 杭州。喜欢打磨工具、研究系统底层。</p>
+        <p>业余时间爬山、读书、偶尔写博客记录想法。擅长 Rust、TypeScript 和 Python。</p>
+      </div>
+      <div class="lang-en hidden">
+        <p>Full-stack engineer based in Hangzhou, China. I enjoy building tools and exploring system internals.</p>
+        <p>Proficient in Rust, TypeScript, and Python.</p>
+      </div>
+    </div>
+    <h2 data-i18n="contact">联系</h2>
+    <ul class="contact-list">
+      <li class="contact-item"><span class="contact-label" data-i18n="email">邮箱</span><a href="mailto:me@example.com">me@example.com</a></li>
+      <li class="contact-item"><span class="contact-label">Telegram</span><a href="https://t.me/username">t.me/username</a></li>
+      <li class="contact-item"><span class="contact-label">GitHub</span><a href="https://github.com/username">github.com/username</a></li>
+    </ul>
+    <h2 data-i18n="colophon">关于本站</h2>
+    <div class="lang-zh"><p>使用 Astro 构建。Markdown + MDX 写作。极简风格。</p></div>
+    <div class="lang-en hidden"><p>Built with Astro. Written in Markdown + MDX.</p></div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-line"></div>
+  <div class="footer-inner">
+    <span class="footer-copy">&copy; 2026 Yaxu Wu. All rights reserved.</span>
+  </div>
+</footer>
+
+<script>
+(function() {
+  var i18n = {
+    zh: { navBlog:'博客', navAbout:'关于', toc:'目录', contact:'联系', email:'邮箱', colophon:'关于本站' },
+    en: { navBlog:'Blog', navAbout:'About', toc:'Contents', contact:'Contact', email:'Email', colophon:'Colophon' }
+  };
+  var lang  = document.documentElement.lang || 'zh';
+  var theme = localStorage.getItem('theme') || 'light';
+  var page  = window.location.hash.replace('#','') || 'blog';
+
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem('theme', t);
+    theme = t;
+  }
+  function setLang(l) {
+    document.documentElement.lang = l;
+    document.querySelector('.toggle-lang').textContent = l === 'zh' ? 'EN' : '中';
+    document.querySelectorAll('[data-i18n]').forEach(function(el) {
+      var k = el.dataset.i18n;
+      if (i18n[l] && i18n[l][k]) el.textContent = i18n[l][k];
+    });
+    document.querySelectorAll('.lang-zh').forEach(function(el) { el.classList.toggle('hidden', l !== 'zh'); });
+    document.querySelectorAll('.lang-en').forEach(function(el) { el.classList.toggle('hidden', l !== 'en'); });
+    lang = l;
+  }
+  function go(p) {
+    document.querySelectorAll('.page').forEach(function(s) { s.classList.add('hidden'); });
+    var t = document.getElementById('page-' + p);
+    if (t) t.classList.remove('hidden');
+    window.location.hash = p;
+    page = p;
+    window.scrollTo(0, 0);
+  }
+  document.querySelector('.toggle-lang').addEventListener('click', function() { setLang(lang === 'zh' ? 'en' : 'zh'); });
+  document.querySelector('.toggle-theme').addEventListener('click', function() { setTheme(theme === 'dark' ? 'light' : 'dark'); });
+  document.addEventListener('click', function(e) {
+    var link = e.target.closest('[data-page]');
+    if (!link) return;
+    e.preventDefault();
+    go(link.dataset.page);
+  });
+  window.addEventListener('hashchange', function() {
+    var p = window.location.hash.replace('#','') || 'blog';
+    if (p !== page) go(p);
+  });
+  setTheme(theme);
+  setLang(lang);
+  go(page);
+})();
+</script>
+</body>
+</html>

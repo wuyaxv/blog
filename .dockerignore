@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.git/
+.astro/
+.sisyphus/
+.vercel/
+.playwright-mcp/
+.env
+.env.*
+!.env.example
+README.md
+docs/
+demo.html
+*.screenshot.png
+.DS_Store
+*.log

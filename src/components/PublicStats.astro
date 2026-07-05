@@ -1,0 +1,19 @@
+<div id="public-stats" style="display:none;">
+  <div style="display:flex;gap:2rem;justify-content:center;padding:0.5rem 0;font-size:0.75rem;color:var(--text-tertiary);">
+    <span>今日 PV: <strong id="pub-pv" style="color:var(--accent);">-</strong></span>
+    <span>今日 UV: <strong id="pub-uv" style="color:var(--accent);">-</strong></span>
+    <span>总 PV: <strong id="pub-total" style="color:var(--accent);">-</strong></span>
+  </div>
+</div>
+
+<script>
+  fetch("/api/stats/summary")
+    .then((r) => r.json())
+    .then((data) => {
+      document.getElementById("pub-pv")!.textContent = String(data.today_pv);
+      document.getElementById("pub-uv")!.textContent = String(data.today_uv);
+      document.getElementById("pub-total")!.textContent = String(data.total_pv);
+      document.getElementById("public-stats")!.style.display = "block";
+    })
+    .catch(() => {});
+</script>

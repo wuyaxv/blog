@@ -1,0 +1,122 @@
+<div class="stats-pages">
+  <div class="stats-header">
+    <span class="stats-title">Top Pages</span>
+  </div>
+  <div id="pages-chart" style="width:100%;height:300px;"></div>
+</div>
+
+<style>
+  .stats-pages {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+  .stats-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+  .stats-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  @media (max-width: 640px) {
+    #pages-chart { height: 240px !important; }
+  }
+</style>
+
+<script>
+  import * as echarts from "echarts";
+
+  function getColors() {
+    const theme = document.documentElement.getAttribute("data-theme");
+    return {
+      primary: theme === "dark" ? "#a898c4" : "#8b7aa0",
+      grid: theme === "dark" ? "#2a2a27" : "#e5e2dc",
+      text: theme === "dark" ? "#a09d98" : "#4f4d4a",
+      tooltipBg: theme === "dark" ? "#252420" : "#ffffff",
+    };
+  }
+
+  function buildOption(data: any[], colors: Record<string,string>) {
+    const paths = data.map((d: any) => d.path);
+    const values = data.map((d: any) => d.pv);
+    return {
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        backgroundColor: colors.tooltipBg,
+        borderColor: colors.grid,
+        borderWidth: 1,
+        textStyle: { fontSize: 12, color: colors.text },
+      },
+      grid: { left: 120, right: 32, top: 8, bottom: 24 },
+      xAxis: {
+        type: "value",
+        splitLine: { lineStyle: { color: colors.grid, type: "dashed" } },
+        axisLabel: { fontSize: 10, color: colors.text },
+        axisLine: { show: false },
+        axisTick: { show: false },
+      },
+      yAxis: {
+        type: "category",
+        data: paths,
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { fontSize: 11, color: colors.text },
+      },
+      series: [
+        {
+          type: "bar",
+          data: values,
+          barWidth: 12,
+          itemStyle: {
+            color: colors.primary,
+            borderRadius: [0, 4, 4, 0],
+          },
+          label: {
+            show: true,
+            position: "right",
+            fontSize: 10,
+            color: colors.text,
+          },
+        },
+      ],
+    };
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const el = document.getElementById("pages-chart");
+    if (!el) return;
+    const chart = echarts.init(el);
+
+    function fetchData() {
+      const token = sessionStorage.getItem("token") || "";
+      fetch("/api/stats/pages", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          chart.setOption(buildOption(data, getColors()));
+          chart.resize();
+        })
+        .catch(() => {});
+    }
+
+    const observer = new MutationObserver(() => {
+      chart.setOption(buildOption([], getColors()), true);
+      fetchData();
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    fetchData();
+    window.addEventListener("resize", () => chart.resize());
+  });
+</script>

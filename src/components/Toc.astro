@@ -1,0 +1,47 @@
+---
+export interface TocItem {
+  id: string;
+  depth: number;
+  text: string;
+}
+
+const { items } = Astro.props;
+---
+
+<aside class="toc">
+  <div class="toc-title" data-i18n="toc">Contents</div>
+  <ul class="toc-list">
+    {items.map((item: TocItem) => (
+      <li class={item.depth === 3 ? "toc-depth-3" : ""}>
+        <a href={`#${item.id}`}>{item.text}</a>
+      </li>
+    ))}
+  </ul>
+</aside>
+
+<script is:inline>
+  (function() {
+    function highlightTarget() {
+      var hash = window.location.hash;
+      if (!hash) return;
+      try {
+        var el = document.querySelector(hash);
+        if (!el) return;
+        el.classList.add('toc-highlight');
+        setTimeout(function() { el.classList.remove('toc-highlight'); }, 2000);
+      } catch(e) {}
+    }
+    
+    // Handle TOC link clicks directly (avoids hashchange timing issues)
+    document.querySelectorAll('.toc-list a[href^="#"]').forEach(function(link) {
+      link.addEventListener('click', function() {
+        setTimeout(highlightTarget, 80);
+      });
+    });
+    
+    // Handle direct URL access with hash
+    if (window.location.hash) {
+      setTimeout(highlightTarget, 150);
+    }
+  })();
+</script>

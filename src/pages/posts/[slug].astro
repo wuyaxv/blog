@@ -1,0 +1,84 @@
+---
+import Base from "../../layouts/Base.astro";
+import Menu from "../../components/Menu.astro";
+import Footer from "../../components/Footer.astro";
+import Toggles from "../../components/Toggles.astro";
+import Toc from "../../components/Toc.astro";
+import PostLangSwitch from "../../components/PostLangSwitch.astro";
+import { getCollection, render } from "astro:content";
+import { formatDate } from "../../lib/utils";
+
+export async function getStaticPaths() {
+  const posts = (await getCollection("blog")).filter(
+    (p) => p.data.status !== "draft",
+  );
+  const slugMap = new Map<string, string>();
+  for (const p of posts) {
+    const lang = p.data.lang || "zh";
+    const base = lang === "en" ? p.id.replace(/-en$/, "") : p.id;
+    const paired = posts.find(
+      (q) => q !== p && ((q.data.lang || "zh") !== lang) &&
+        (q.id === base + "-en" || q.id + "-en" === p.id || q.id === p.id.replace(/-en$/, ""))
+    );
+    if (paired) slugMap.set(p.id, paired.id);
+  }
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post, altSlug: slugMap.get(post.id) || null },
+  }));
+}
+
+const { post, altSlug } = Astro.props;
+const { Content, headings } = await render(post);
+const { data } = post;
+
+const tocItems = data.toc || headings.map(h => ({
+  id: h.slug,
+  depth: h.depth,
+  text: h.text,
+}));
+const showToc = data.showToc !== false && tocItems.length > 0;
+const postLang = data.lang || "zh";
+const altLang = postLang === "zh" ? "en" : "zh";
+const altLabel = postLang === "zh" ? "Read in English" : "阅读中文版";
+
+const canonicalURL = new URL(`/posts/${post.id}`, Astro.site);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: data.title,
+  description: data.excerpt,
+  datePublished: data.date.toISOString(),
+  url: canonicalURL.toString(),
+};
+---
+
+<Base title={data.title} description={data.excerpt} ogType="article" publishDate={data.date}>
+  <Toggles />
+  <Menu />
+  <main>
+    <div class="post-layout">
+      {showToc && <Toc items={tocItems} />}
+      <article class="post-content">
+        <Fragment set:html={`<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`} />
+        <a href="/" class="post-back" data-i18n="backToBlog">← Blog</a>
+        <div class="post-header">
+          <div class="post-meta">
+            <time class="post-date" datetime={data.date.toISOString().split("T")[0]}>
+              {formatDate(data.date)}
+            </time>
+            <span class={`post-tag tag-${data.tag}`}>{data.tag}</span>
+          </div>
+          <div class="post-title-row">
+            <h1>{data.title}</h1>
+            {altSlug && (
+              <PostLangSwitch href={`/posts/${altSlug}`} label={altLabel} lang={altLang} />
+            )}
+          </div>
+        </div>
+        <Content />
+      </article>
+    </div>
+  </main>
+  <Footer />
+</Base>

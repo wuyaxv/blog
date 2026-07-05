@@ -1,0 +1,280 @@
+<div class="stats-realtime">
+  <div class="stats-header">
+    <span class="stats-title">Recent Visits</span>
+    <button class="refresh-btn" id="realtime-refresh">↻</button>
+  </div>
+  <div class="table-wrap">
+    <table class="visit-table">
+      <thead>
+        <tr>
+          <th class="col-time">Time</th>
+          <th class="col-ip">IP</th>
+          <th class="col-path">Path</th>
+          <th class="col-country">Country</th>
+          <th class="col-city">City</th>
+        </tr>
+      </thead>
+      <tbody id="realtime-body">
+        <tr><td colspan="5" class="loading-row">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination" id="realtime-pagination"></div>
+</div>
+
+<style>
+  .stats-realtime {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+  .stats-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+  .stats-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .refresh-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-family: var(--font-body);
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1;
+  }
+  .refresh-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .visit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+  }
+  .visit-table th {
+    text-align: left;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .visit-table td {
+    padding: 0.4rem 0.6rem;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .visit-table tbody tr:hover td {
+    background: var(--accent-dim);
+  }
+  .visit-table .loading-row {
+    text-align: center;
+    color: var(--text-tertiary);
+    padding: 1.5rem 0;
+  }
+
+  @media (max-width: 640px) {
+    .stats-realtime {
+      padding: 0.75rem;
+    }
+    .visit-table {
+      font-size: 0.75rem;
+    }
+    .visit-table th,
+    .visit-table td {
+      padding: 0.3rem 0.4rem;
+    }
+    .col-city,
+    .col-ip {
+      display: none;
+    }
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.75rem;
+  }
+  .page-btn {
+    min-width: 2rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8125rem;
+    font-family: var(--font-body);
+    background: none;
+    color: var(--text-secondary);
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .page-btn:hover:not(.disabled):not(.active) {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .page-btn.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+  .page-btn.disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
+  }
+  .page-ellipsis {
+    min-width: 2rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8125rem;
+    text-align: center;
+    color: var(--text-tertiary);
+    cursor: default;
+  }
+</style>
+
+<script>
+  function formatTime(iso: string) {
+    // iso is "YYYY-MM-DD HH:mm:ss" in CST, no timezone suffix
+    return iso + " CST";
+  }
+
+  function renderTable(rows: any[]) {
+    const tbody = document.getElementById("realtime-body");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    if (!rows || rows.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 5;
+      td.className = "loading-row";
+      td.textContent = "No data";
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+    for (const r of rows) {
+      const tr = document.createElement("tr");
+      const cols = [
+        { val: formatTime(r.created_at), cls: "col-time" },
+        { val: r.ip || "-", cls: "col-ip" },
+        { val: r.path, cls: "col-path" },
+        { val: r.country || "-", cls: "col-country" },
+        { val: r.city || "-", cls: "col-city" },
+      ];
+      cols.forEach(({ val, cls }) => {
+        const td = document.createElement("td");
+        td.textContent = String(val);
+        td.className = cls;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+  }
+
+  function renderPagination(data: { page: number; totalPages: number }) {
+    const container = document.getElementById("realtime-pagination");
+    if (!container || data.totalPages <= 1) {
+      if (container) container.innerHTML = "";
+      return;
+    }
+    container.innerHTML = "";
+
+    const { page, totalPages } = data;
+
+    // Previous button
+    const prev = document.createElement("button");
+    prev.textContent = "‹";
+    prev.className = "page-btn";
+    if (page <= 1) prev.classList.add("disabled");
+    else prev.addEventListener("click", () => fetchData(page - 1));
+    container.appendChild(prev);
+
+    // Page number buttons with ellipsis
+    const pages = buildPageRange(page, totalPages);
+    for (const p of pages) {
+      if (p === "...") {
+        const ellipsis = document.createElement("span");
+        ellipsis.textContent = "...";
+        ellipsis.className = "page-ellipsis";
+        container.appendChild(ellipsis);
+      } else {
+        const btn = document.createElement("button");
+        btn.textContent = String(p);
+        btn.className = "page-btn";
+        if (p === page) btn.classList.add("active");
+        else btn.addEventListener("click", () => fetchData(p as number));
+        container.appendChild(btn);
+      }
+    }
+
+    // Next button
+    const next = document.createElement("button");
+    next.textContent = "›";
+    next.className = "page-btn";
+    if (page >= totalPages) next.classList.add("disabled");
+    else next.addEventListener("click", () => fetchData(page + 1));
+    container.appendChild(next);
+  }
+
+  function buildPageRange(current: number, total: number): (number | string)[] {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    const pages: (number | string)[] = [];
+    pages.push(1);
+    if (current > 3) pages.push("...");
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (current < total - 2) pages.push("...");
+    pages.push(total);
+    return pages;
+  }
+
+  function fetchData(page = 1) {
+    const token = sessionStorage.getItem("token") || "";
+    fetch(`/api/stats/realtime?page=${page}&limit=10`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        renderTable(data.entries);
+        renderPagination(data);
+      })
+      .catch(() => {
+        const tbody = document.getElementById("realtime-body");
+        if (tbody) {
+          tbody.innerHTML = "";
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 5;
+          td.className = "loading-row";
+          td.textContent = "Failed to load";
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+        }
+      });
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    fetchData();
+    document.getElementById("realtime-refresh")?.addEventListener("click", () => fetchData(1));
+  });
+</script>
