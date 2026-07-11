@@ -2,7 +2,7 @@
 title: "I'm starting a blog"
 date: 2026-05-16
 tag: "life"
-excerpt: "Where some intelligence emerges"
+excerpt: "Where some intelligence emerges."
 lang: en
 showToc: false
 status: publish
