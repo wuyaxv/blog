@@ -5,7 +5,9 @@ import vercel from "@astrojs/vercel";
 import node from "@astrojs/node";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import remarkDirective from "remark-directive";
 import { rehypeCitationPlugin } from "./src/lib/citation";
+import { remarkGallery } from "./src/lib/figure";
 
 // BUILD_MODE: "static" (default, Vercel-optimized) or "ssr" (self-hosted via Node.js)
 const buildMode = process.env.BUILD_MODE || "static";
@@ -22,11 +24,12 @@ export default defineConfig({
     shikiConfig: {
       theme: "css-variables",
     },
+    remarkPlugins: [remarkDirective, remarkGallery],
     rehypePlugins: [rehypeCitationPlugin],
   },
   integrations: [
     mdx({
-      remarkPlugins: [remarkMath],
+      remarkPlugins: [remarkMath, remarkDirective, remarkGallery],
       rehypePlugins: [rehypeKatex, rehypeCitationPlugin],
     }),
     sitemap(),

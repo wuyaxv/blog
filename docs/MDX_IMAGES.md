@@ -12,6 +12,7 @@
 4. [最大宽度限制](#4-最大宽度限制)
 5. [图片居中与对齐](#5-图片居中与对齐)
 6. [图片容器 + 说明文字](#6-图片容器--说明文字)
+   - [多图并排画廊：:::gallery 指令](#多图并排画廊gallery-指令)
 7. [响应式图片（Retina）](#7-响应式图片retina)
 8. [实用 CSS 类速查](#8-实用-css-类速查)
 9. [实际案例：技术博客插图](#9-实际案例技术博客插图)
@@ -193,6 +194,60 @@ src/content/blog/
   </figcaption>
 </figure>
 ```
+
+---
+
+### 多图并排画廊：:::gallery 指令
+
+站点内置了 `:::gallery` 容器指令（实现见 `src/lib/figure.ts`），用于一行/一段内并排多张图片，并自动生成 `<figure>` / `<figcaption>` 语义化 HTML。`.md` 和 `.mdx` 文章均可使用。
+
+**单行多图并排**（同一行的图片自动等宽并排）：
+
+```mdx
+:::gallery
+![终端截图](./terminal.png) ![监控面板](./dashboard.png)
+:::
+```
+
+**逐图 figcaption**：图片的 alt 文字非空时，自动渲染为该图的 `<figcaption>`：
+
+```mdx
+:::gallery
+![图 1：写入吞吐](./write.png) ![图 2：读取吞吐](./read.png)
+:::
+```
+
+**整体 figcaption**：在指令名后用 `[...]` 标注，渲染为整个画廊底部的说明：
+
+```mdx
+:::gallery[图 3：Redis 与 Memcached 基准测试结果对比]
+![写入吞吐](./write.png) ![读取吞吐](./read.png)
+:::
+```
+
+**多行画廊**：容器内每个段落成为独立的一行（flex 布局，窄屏自动换行）：
+
+```mdx
+:::gallery[部署流程截图]
+![步骤 1](./step1.png) ![步骤 2](./step2.png)
+
+![步骤 3](./step3.png)
+:::
+```
+
+渲染后的 HTML 结构：
+
+```html
+<figure class="gallery">
+  <div class="gallery-row">
+    <figure class="gallery-item"><img ...><figcaption>...</figcaption></figure>
+    <figure class="gallery-item"><img ...><figcaption>...</figcaption></figure>
+  </div>
+  <figcaption class="gallery-caption">整体说明</figcaption>
+</figure>
+```
+
+> **提示**：alt 留空（`![](x.png)`）则该图不生成 figcaption，仅参与并排。
 
 ---
 
