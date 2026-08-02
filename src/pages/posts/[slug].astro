@@ -82,3 +82,49 @@ const jsonLd = {
   </main>
   <Footer />
 </Base>
+
+<script>
+  import mermaid from "mermaid";
+
+  // Original diagram sources, captured before the first render so diagrams
+  // can be re-rendered from scratch when the site theme changes.
+  let mermaidSources: string[] = [];
+  let mermaidRendering = false;
+
+  async function renderMermaidDiagrams() {
+    const blocks = Array.from(
+      document.querySelectorAll<HTMLElement>("pre.mermaid"),
+    );
+    if (blocks.length === 0 || mermaidRendering) return;
+    mermaidRendering = true;
+    try {
+      if (mermaidSources.length === 0) {
+        mermaidSources = blocks.map((el) => el.textContent ?? "");
+      }
+      const dark =
+        document.documentElement.getAttribute("data-theme") === "dark";
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "strict",
+        theme: dark ? "dark" : "neutral",
+      });
+      blocks.forEach((el, i) => {
+        el.removeAttribute("data-processed");
+        el.textContent = mermaidSources[i] ?? "";
+      });
+      await mermaid.run({ nodes: blocks });
+    } finally {
+      mermaidRendering = false;
+    }
+  }
+
+  renderMermaidDiagrams();
+
+  // Re-render diagrams with a matching mermaid theme on light/dark toggle.
+  new MutationObserver(() => {
+    renderMermaidDiagrams();
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+</script>
