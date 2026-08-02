@@ -8,6 +8,8 @@ import rehypeKatex from "rehype-katex";
 import remarkDirective from "remark-directive";
 import { rehypeCitationPlugin } from "./src/lib/citation";
 import { remarkGallery } from "./src/lib/figure";
+import { remarkMermaid } from "./src/lib/mermaid";
+import { rehypeHeadingLinks } from "./src/lib/heading";
 
 // BUILD_MODE: "static" (default, Vercel-optimized) or "ssr" (self-hosted via Node.js)
 const buildMode = process.env.BUILD_MODE || "static";
@@ -24,13 +26,13 @@ export default defineConfig({
     shikiConfig: {
       theme: "css-variables",
     },
-    remarkPlugins: [remarkDirective, remarkGallery],
-    rehypePlugins: [rehypeCitationPlugin],
+    remarkPlugins: [remarkMermaid, remarkDirective, remarkGallery],
+    rehypePlugins: [rehypeCitationPlugin, rehypeHeadingLinks],
   },
   integrations: [
     mdx({
-      remarkPlugins: [remarkMath, remarkDirective, remarkGallery],
-      rehypePlugins: [rehypeKatex, rehypeCitationPlugin],
+      remarkPlugins: [remarkMath, remarkMermaid, remarkDirective, remarkGallery],
+      rehypePlugins: [rehypeKatex, rehypeCitationPlugin, rehypeHeadingLinks],
     }),
     sitemap(),
   ],
