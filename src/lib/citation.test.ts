@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import rehypeStringify from "rehype-stringify";
+import { fromMarkdown } from "mdast-util-from-markdown";
 
 const SAMPLE_BIB = `@article{lamport1978time,
   title     = {Time, Clocks, and the Ordering of Events in a Distributed System},
@@ -33,7 +38,7 @@ vi.mock("node:fs", () => ({
   readFileSync: vi.fn(() => SAMPLE_BIB),
 }));
 
-import { parseBibtex, processCitations, resolveBibPath, loadBibFile, loadCascadedEntries, generateBibliography, rehypeCitationPlugin } from "./citation";
+import { parseBibtex, processCitations, resolveBibPath, loadBibFile, loadCascadedEntries, generateBibliography, rehypeCitationPlugin, remarkEscapedAtPlugin } from "./citation";
 
 describe("parseBibtex", () => {
   it("parses article entries", () => {
@@ -134,6 +139,13 @@ describe("processCitations", () => {
   it("keeps unknown cite keys unchanged", () => {
     const result = processCitations("See [@nonexistent].");
     expect(result).toContain("[@nonexistent]");
+  });
+
+  it("does not treat backslash-escaped \\@key as a citation", () => {
+    const result = processCitations("mail \\@lamport1978time now");
+    expect(result).toContain("\\@lamport1978time");
+    expect(result).not.toContain("citation-link");
+    expect(result).not.toContain('id="refs"');
   });
 
   it("renders url as bib-url link in bibliography", () => {
@@ -623,5 +635,146 @@ describe("rehypeCitationPlugin", () => {
 
     const serialized = JSON.stringify(tree);
     expect(serialized).toContain("[@nonexistent]");
+  });
+});
+
+describe("remarkEscapedAtPlugin", () => {
+  const SENTINEL = "\uE000";
+
+  function firstTextValue(md: string): string {
+    const tree = fromMarkdown(md);
+    remarkEscapedAtPlugin()(tree, { value: md });
+    return (tree.children[0] as any).children[0].value;
+  }
+
+  it("masks backslash-escaped @ with the sentinel", () => {
+    expect(firstTextValue("hello \\@world foo")).toBe(
+      `hello ${SENTINEL}world foo`,
+    );
+  });
+
+  it("leaves plain @ untouched", () => {
+    expect(firstTextValue("hello @world foo")).toBe("hello @world foo");
+  });
+
+  it("does not mask @ following an escaped backslash", () => {
+    expect(firstTextValue("mail me \\\\@world")).toBe("mail me \\@world");
+  });
+
+  it("masks only the escaped @ in mixed text", () => {
+    expect(firstTextValue("a \\@b and @c mix")).toBe(
+      `a ${SENTINEL}b and @c mix`,
+    );
+  });
+
+  it("does not mask @ decoded from a character reference", () => {
+    expect(firstTextValue("entity &#64;home done")).toBe(
+      "entity @home done",
+    );
+  });
+
+  it("ignores text nodes without position info", () => {
+    const tree = {
+      type: "root",
+      children: [{ type: "text", value: "a @b" }],
+    };
+    expect(() =>
+      remarkEscapedAtPlugin()(tree, { value: "a @b" }),
+    ).not.toThrow();
+    expect((tree.children[0] as any).value).toBe("a @b");
+  });
+
+  it("no-ops when vfile value is not a string", () => {
+    const tree = fromMarkdown("hi \\@x");
+    expect(() => remarkEscapedAtPlugin()(tree, {})).not.toThrow();
+    expect((tree.children[0] as any).children[0].value).toBe("hi @x");
+  });
+});
+
+describe("rehypeCitationPlugin sentinel restore", () => {
+  const SENTINEL = "\uE000";
+
+  function createRootWithText(value: string) {
+    return {
+      type: "root",
+      children: [
+        {
+          type: "element",
+          tagName: "p",
+          children: [{ type: "text", value }],
+        },
+      ],
+    };
+  }
+
+  it("restores sentinels even when the post has no citations", () => {
+    const plugin = rehypeCitationPlugin();
+    const tree = createRootWithText(`mail ${SENTINEL}someone today`);
+    plugin(tree as any, { path: "/site/src/pages/x.mdx" });
+    const serialized = JSON.stringify(tree);
+    expect(serialized).toContain("@someone");
+    expect(serialized).not.toContain(SENTINEL);
+  });
+
+  it("restores sentinels in nodes rewritten to raw by citation replacement", () => {
+    const plugin = rehypeCitationPlugin();
+    const tree = createRootWithText(
+      `see ${SENTINEL}nobody and @lamport1978time ok`,
+    );
+    plugin(tree as any, { path: "/site/src/pages/x.mdx" });
+    const serialized = JSON.stringify(tree);
+    expect(serialized).toContain("@nobody");
+    expect(serialized).toContain("Lamport (1978)");
+    expect(serialized).not.toContain(SENTINEL);
+  });
+});
+
+describe("escaped @ end-to-end (remark + rehype pipeline)", () => {
+  const SENTINEL = "\uE000";
+
+  async function render(md: string): Promise<string> {
+    const processor = unified()
+      .use(remarkParse)
+      .use(remarkEscapedAtPlugin)
+      .use(remarkRehype)
+      .use(rehypeCitationPlugin)
+      .use(rehypeStringify, { allowDangerousHtml: true });
+    const file = await processor.process({
+      value: md,
+      path: "/site/src/pages/test.mdx",
+    });
+    return String(file);
+  }
+
+  it("renders \\@citekey as literal text, not a citation", async () => {
+    const html = await render("contact \\@lamport1978time for details");
+    expect(html).toContain("@lamport1978time");
+    expect(html).not.toContain("citation-link");
+    expect(html).not.toContain('id="refs"');
+    expect(html).not.toContain(SENTINEL);
+  });
+
+  it("still renders unescaped @citekey as a citation", async () => {
+    const html = await render("@lamport1978time proposed it");
+    expect(html).toContain("citation-link");
+    expect(html).toContain("Lamport (1978)");
+  });
+
+  it("escaped backslash before @ does not cite", async () => {
+    const html = await render("path \\\\@lamport1978time end");
+    expect(html).not.toContain("citation-link");
+    expect(html).toContain("\\@lamport1978time");
+  });
+
+  it("handles mixed escaped and real citations in one post", async () => {
+    const html = await render(
+      "see \\@lamport1978time but also @tanenbaum2007distributed here",
+    );
+    expect(html).toContain("Tanenbaum & Van Steen (2007)");
+    expect(html).toContain("@lamport1978time");
+    expect(html).not.toContain("Lamport (1978)");
+    expect(html).not.toContain(SENTINEL);
+    expect(html).toContain("Tanenbaum, Andrew S.");
+    expect(html).not.toContain("Lamport, Leslie.");
   });
 });

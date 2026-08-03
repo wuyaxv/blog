@@ -259,6 +259,97 @@ const HIGHLIGHT_SCRIPT = `
 const CITATION_RE =
   /\[(-?)@([^\]]+)\]|(?<=^|\s)@(\w[\w-]*)/g;
 
+// ── Escaped "@" handling ───────────────────────────────────────────────────
+//
+// `\@` in a post must render a literal "@", never a citation. Markdown
+// resolves the escape (`\@` → `@`) before the rehype stage, so the escape
+// is detected here at the mdast stage by comparing text nodes against the
+// raw source via position offsets: a source-escaped `@` becomes a
+// private-use sentinel CITATION_RE cannot match, restored after processing.
+
+const ESCAPED_AT_SENTINEL = "\uE000";
+
+// CommonMark escapable ASCII punctuation.
+const ASCII_PUNCT_RE = /^[!-/:-@[-`{-~]$/;
+
+const ENTITY_RE = /^&(?:#[0-9]+|#[xX][0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]+);/;
+
+function maskEscapedAts(node: any, source: string): void {
+  const pos = node.position;
+  if (!pos) return;
+  const raw = source.slice(pos.start.offset, pos.end.offset);
+  if (!raw.includes("\\@")) return;
+  const value: string = node.value;
+  const escapedIdx: number[] = [];
+
+  // Joint scan of raw source and parsed value. Escapes and entities make
+  // raw longer than value, so both pointers advance at their own pace.
+  let r = 0;
+  let v = 0;
+  while (v < value.length && r < raw.length) {
+    const rc = raw[r];
+    const vc = value[v];
+    if (
+      rc === "\\" &&
+      r + 1 < raw.length &&
+      raw[r + 1] === vc &&
+      ASCII_PUNCT_RE.test(vc)
+    ) {
+      // Backslash escape pair in the source → single value character.
+      if (vc === "@") escapedIdx.push(v);
+      r += 2;
+      v += 1;
+    } else if (rc === vc) {
+      r += 1;
+      v += 1;
+    } else if (rc === "&") {
+      // Character reference decodes to value char(s); skip it in raw.
+      const m = ENTITY_RE.exec(raw.slice(r));
+      if (m) {
+        r += m[0].length;
+        v += 1;
+      } else {
+        r += 1;
+      }
+    } else {
+      // Desync fallback: advance the raw pointer until realignment.
+      r += 1;
+    }
+  }
+
+  if (escapedIdx.length === 0) return;
+  const chars = value.split("");
+  for (const i of escapedIdx) chars[i] = ESCAPED_AT_SENTINEL;
+  node.value = chars.join("");
+}
+
+export function remarkEscapedAtPlugin(): (tree: any, vfile: any) => void {
+  return (tree: any, vfile: any) => {
+    const source = vfile?.value;
+    if (typeof source !== "string" || !source.includes("\\@")) return;
+    function walk(node: any) {
+      if (node.type === "text") maskEscapedAts(node, source);
+      if (node.children) {
+        for (const child of node.children) walk(child);
+      }
+    }
+    walk(tree);
+  };
+}
+
+function restoreEscapedAts(node: any): void {
+  if (
+    (node.type === "text" || node.type === "raw") &&
+    typeof node.value === "string" &&
+    node.value.includes(ESCAPED_AT_SENTINEL)
+  ) {
+    node.value = node.value.split(ESCAPED_AT_SENTINEL).join("@");
+  }
+  if (node.children) {
+    for (const child of node.children) restoreEscapedAts(child);
+  }
+}
+
 // ── Key extraction helpers ─────────────────────────────────────────────────
 
 function extractKeys(match: RegExpExecArray): string[] {
@@ -386,8 +477,6 @@ export function rehypeCitationPlugin(): (tree: any, vfile: any) => void {
     }
     collect(tree);
 
-    if (numberAssignments.size === 0) return;
-
     // ── Second pass: replace text nodes with raw HTML ──────────────────────
 
     function replaceNodes(node: any) {
@@ -461,14 +550,19 @@ export function rehypeCitationPlugin(): (tree: any, vfile: any) => void {
         }
       }
     }
-    replaceNodes(tree);
+    if (numberAssignments.size > 0) {
+      replaceNodes(tree);
 
-    // ── Append bibliography + highlight script ─────────────────────────────
+      // ── Append bibliography + highlight script ───────────────────────────
 
-    tree.children.push({
-      type: "raw",
-      value:
-        generateBibliography(numberAssignments, entries) + HIGHLIGHT_SCRIPT,
-    } as any);
+      tree.children.push({
+        type: "raw",
+        value:
+          generateBibliography(numberAssignments, entries) + HIGHLIGHT_SCRIPT,
+      } as any);
+    }
+
+    // Runs even without citations: escaped "@" sentinels must not leak.
+    restoreEscapedAts(tree);
   };
 }
