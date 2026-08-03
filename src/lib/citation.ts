@@ -259,6 +259,14 @@ const HIGHLIGHT_SCRIPT = `
 const CITATION_RE =
   /\[(-?)@([^\]]+)\]|(?<=^|\s)@(\w[\w-]*)/g;
 
+// Code samples must never produce citations; link text is skipped so a
+// citation link can never nest inside another anchor.
+const SKIPPED_TAG_NAMES = new Set(["pre", "code", "a"]);
+
+function isSkippedElement(node: any): boolean {
+  return node.type === "element" && SKIPPED_TAG_NAMES.has(node.tagName);
+}
+
 // ── Escaped "@" handling ───────────────────────────────────────────────────
 //
 // `\@` in a post must render a literal "@", never a citation. Markdown
@@ -458,6 +466,7 @@ export function rehypeCitationPlugin(): (tree: any, vfile: any) => void {
     // ── First pass: collect keys and assign numbers ─────────────────────────
 
     function collect(node: any) {
+      if (isSkippedElement(node)) return;
       if (node.type === "text") {
         const regex = new RegExp(citeRe.source, citeRe.flags);
         let m: RegExpExecArray | null;
@@ -479,63 +488,62 @@ export function rehypeCitationPlugin(): (tree: any, vfile: any) => void {
 
     // ── Second pass: replace text nodes with raw HTML ──────────────────────
 
+    function renderCitation(m: RegExpExecArray): string | null {
+      const dash = m[1];
+      const bracketedKeys = m[2];
+      const intextKey = m[3];
+
+      if (dash === "-" && bracketedKeys !== undefined) {
+        const key = bracketedKeys.trim().toLowerCase();
+        const entry = entries.get(key);
+        return entry ? formatCitationHtml(entry, key, "yearonly") : null;
+      }
+      if (bracketedKeys !== undefined) {
+        const keyList = bracketedKeys
+          .split(";")
+          .map((k: string) => k.trim().replace(/^@/, "").toLowerCase());
+        if (keyList.length === 1) {
+          const entry = entries.get(keyList[0]);
+          return entry ? formatCitationHtml(entry, keyList[0], "paren") : null;
+        }
+        const parts: string[] = [];
+        for (const k of keyList) {
+          const entry = entries.get(k);
+          if (entry) {
+            const author = getAuthorLastName(entry.author);
+            const year = entry.year;
+            parts.push(`<a href="#ref-${k}" class="citation-link">${escapeHtml(author)}, ${year}</a>`);
+          }
+        }
+        return parts.length > 0 ? `(${parts.join("; ")})` : null;
+      }
+      if (intextKey !== undefined) {
+        const key = intextKey.trim().toLowerCase();
+        const entry = entries.get(key);
+        return entry ? formatCitationHtml(entry, key, "intext") : null;
+      }
+      return null;
+    }
+
     function replaceNodes(node: any) {
+      if (isSkippedElement(node)) return;
+
       if (node.type === "text") {
         const regex = new RegExp(citeRe.source, citeRe.flags);
         let m: RegExpExecArray | null;
         let result = "";
         let lastIndex = 0;
-        let didReplace = false;
+        let didCite = false;
 
         while ((m = regex.exec(node.value)) !== null) {
-          didReplace = true;
-          result += escapeHtml(node.value.slice(lastIndex, m.index));
-
-          const dash = m[1];
-          const bracketedKeys = m[2];
-          const intextKey = m[3];
-
-          if (dash === "-" && bracketedKeys !== undefined) {
-            const key = bracketedKeys.trim().toLowerCase();
-            const entry = entries.get(key);
-            result += entry
-              ? formatCitationHtml(entry, key, "yearonly")
-              : escapeHtml(m[0]);
-          } else if (bracketedKeys !== undefined) {
-            const keyList = bracketedKeys
-              .split(";")
-              .map((k: string) =>
-                k.trim().replace(/^@/, "").toLowerCase(),
-              );
-            if (keyList.length === 1) {
-              const entry = entries.get(keyList[0]);
-              result += entry
-                ? formatCitationHtml(entry, keyList[0], "paren")
-                : escapeHtml(m[0]);
-            } else {
-              const parts: string[] = [];
-              for (const k of keyList) {
-                const entry = entries.get(k);
-                if (entry) {
-                  const author = getAuthorLastName(entry.author);
-                  const year = entry.year;
-                  parts.push(`<a href="#ref-${k}" class="citation-link">${escapeHtml(author)}, ${year}</a>`);
-                }
-              }
-              if (parts.length > 0) result += `(${parts.join("; ")})`;
-            }
-          } else if (intextKey !== undefined) {
-            const key = intextKey.trim().toLowerCase();
-            const entry = entries.get(key);
-            result += entry
-              ? formatCitationHtml(entry, key, "intext")
-              : escapeHtml(m[0]);
-          }
-
+          const html = renderCitation(m);
+          if (html === null) continue;
+          didCite = true;
+          result += escapeHtml(node.value.slice(lastIndex, m.index)) + html;
           lastIndex = regex.lastIndex;
         }
 
-        if (didReplace) {
+        if (didCite) {
           result += escapeHtml(node.value.slice(lastIndex));
           node.type = "raw";
           node.value = result;

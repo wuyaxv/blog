@@ -778,3 +778,99 @@ describe("escaped @ end-to-end (remark + rehype pipeline)", () => {
     expect(html).not.toContain("Lamport, Leslie.");
   });
 });
+
+describe("rehypeCitationPlugin code/link skipping", () => {
+  function root(children: any[]) {
+    return { type: "root", children };
+  }
+  function p(children: any[]) {
+    return { type: "element", tagName: "p", properties: {}, children };
+  }
+  function el(tagName: string, children: any[], properties: any = {}) {
+    return { type: "element", tagName, properties, children };
+  }
+  function text(value: string) {
+    return { type: "text", value };
+  }
+  const vfile = { path: "/site/src/pages/x.mdx" };
+
+  it("leaves code block content untouched when citations exist elsewhere", () => {
+    const plugin = rehypeCitationPlugin();
+    const codeText = text("@dataclass\nclass Point:\n    x: int\n");
+    const tree = root([
+      p([text("See [@lamport1978time].")]),
+      el("pre", [el("code", [codeText])]),
+    ]);
+    plugin(tree as any, vfile);
+    expect(codeText.type).toBe("text");
+    expect(codeText.value).toBe("@dataclass\nclass Point:\n    x: int\n");
+    const serialized = JSON.stringify(tree);
+    expect(serialized).toContain("citation-link");
+    expect(serialized).toContain("csl-bib-body");
+  });
+
+  it("does not collect keys appearing only inside code", () => {
+    const plugin = rehypeCitationPlugin();
+    const tree = root([
+      p([text("[@lamport1978time]")]),
+      el("pre", [el("code", [text("[@vaswani2017attention]")])]),
+    ]);
+    plugin(tree as any, vfile);
+    const serialized = JSON.stringify(tree);
+    expect(serialized).toContain("Lamport");
+    expect(serialized).not.toContain("Vaswani");
+    expect(serialized).toContain("[@vaswani2017attention]");
+  });
+
+  it("produces no bibliography when citation-like text is only inside code", () => {
+    const plugin = rehypeCitationPlugin();
+    const tree = root([
+      el("pre", [el("code", [text("[@lamport1978time]")])]),
+    ]);
+    plugin(tree as any, vfile);
+    expect(JSON.stringify(tree)).not.toContain("csl-bib-body");
+  });
+
+  it("skips inline code", () => {
+    const plugin = rehypeCitationPlugin();
+    const inlineText = text("[@lamport1978time]");
+    const tree = root([
+      p([text("Use "), el("code", [inlineText]), text(" freely")]),
+    ]);
+    plugin(tree as any, vfile);
+    expect(inlineText.type).toBe("text");
+    const serialized = JSON.stringify(tree);
+    expect(serialized).not.toContain("citation-link");
+    expect(serialized).not.toContain("csl-bib-body");
+  });
+
+  it("skips link text to avoid nested anchors", () => {
+    const plugin = rehypeCitationPlugin();
+    const linkText = text("@lamport1978time");
+    const tree = root([
+      p([el("a", [linkText], { href: "https://example.com" })]),
+    ]);
+    plugin(tree as any, vfile);
+    expect(linkText.type).toBe("text");
+    expect(JSON.stringify(tree)).not.toContain("citation-link");
+  });
+
+  it("keeps non-key @word matches as plain text nodes", () => {
+    const plugin = rehypeCitationPlugin();
+    const mentionText = text("mail @someone today");
+    const tree = root([p([mentionText]), p([text("[@lamport1978time]")])]);
+    plugin(tree as any, vfile);
+    expect(mentionText.type).toBe("text");
+    expect(mentionText.value).toBe("mail @someone today");
+  });
+
+  it("preserves multi-key brackets when no key is known", () => {
+    const plugin = rehypeCitationPlugin();
+    const tree = root([
+      p([text("see [@foo; @bar] here")]),
+      p([text("[@lamport1978time]")]),
+    ]);
+    plugin(tree as any, vfile);
+    expect(JSON.stringify(tree)).toContain("see [@foo; @bar] here");
+  });
+});
