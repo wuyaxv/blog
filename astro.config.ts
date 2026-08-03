@@ -6,7 +6,7 @@ import node from "@astrojs/node";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import remarkDirective from "remark-directive";
-import { rehypeCitationPlugin } from "./src/lib/citation";
+import { rehypeCitationPlugin, remarkEscapedAtPlugin } from "./src/lib/citation";
 import { remarkGallery } from "./src/lib/figure";
 import { remarkMermaid } from "./src/lib/mermaid";
 import { rehypeHeadingLinks } from "./src/lib/heading";
@@ -26,12 +26,12 @@ export default defineConfig({
     shikiConfig: {
       theme: "css-variables",
     },
-    remarkPlugins: [remarkMermaid, remarkDirective, remarkGallery],
+    remarkPlugins: [remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery],
     rehypePlugins: [rehypeCitationPlugin, rehypeHeadingLinks],
   },
   integrations: [
     mdx({
-      remarkPlugins: [remarkMath, remarkMermaid, remarkDirective, remarkGallery],
+      remarkPlugins: [remarkMath, remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery],
       rehypePlugins: [rehypeKatex, rehypeCitationPlugin, rehypeHeadingLinks],
     }),
     sitemap(),
