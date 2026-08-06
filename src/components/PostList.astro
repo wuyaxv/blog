@@ -1,10 +1,12 @@
 ---
 import PostCard from "./PostCard.astro";
 import type { CollectionEntry } from "astro:content";
+import { buildMirrorMap } from "../lib/post-lang";
 
 const { posts } = Astro.props as { posts: CollectionEntry<"blog">[] };
+const mirrors = buildMirrorMap(posts);
 ---
 
 <ul class="post-list">
-  {posts.map((post) => <PostCard post={post} />)}
+  {posts.map((post) => <PostCard post={post} mirrored={mirrors.has(post.id)} />)}
 </ul>
