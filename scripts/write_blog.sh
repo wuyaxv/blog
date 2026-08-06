@@ -311,9 +311,11 @@ create_mirror() {
     echo ""
     echo "Next steps:"
     echo "  1. Edit $mpath (translate the ${POST_LANGS[$idx]} original)"
-    echo "  2. Place images in ${mdir}/"
-    echo "  3. Add BibTeX entries to $mbib if needed"
-    echo "  4. Commit changes:"
+    echo "  2. The mirror is created as status: draft — it stays hidden from the"
+    echo "     blog list and the language switch until you set status: publish."
+    echo "  3. Place images in ${mdir}/"
+    echo "  4. Add BibTeX entries to $mbib if needed"
+    echo "  5. Commit changes:"
     echo "     cd $BLOG_DIR && git add . && git commit -m \"add ${mstem}\" && git push"
 }
 

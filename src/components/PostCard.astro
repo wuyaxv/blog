@@ -1,20 +1,25 @@
 ---
 import { formatDate } from "../lib/utils";
 
-const { post, mirrored = false } = Astro.props;
-const { data, id } = post;
-const postLang = data.lang || "zh";
+// For a bilingual pair, `post` is the zh member and `mirror` the en member;
+// both versions render inside one card and CSS keeps exactly one visible.
+const { post, mirror = null } = Astro.props;
+const versions = mirror ? [post, mirror] : [post];
 ---
 
-<li class={`post-card post-lang-${postLang}${mirrored ? " post-mirrored" : ""}`}>
-  <div class="post-meta">
-    <time class="post-date" datetime={data.date.toISOString().split("T")[0]}>
-      {formatDate(data.date)}
-    </time>
-    <span class={`post-tag tag-${data.tag}`}>{data.tag}</span>
-  </div>
-  <h2 class="post-title">
-    <a href={`/posts/${id}`}>{data.title}</a>
-  </h2>
-  <p class="post-excerpt">{data.excerpt}</p>
+<li class="post-card">
+  {versions.map((v) => (
+    <div class={mirror ? `post-lang-${v.data.lang || "zh"}` : undefined}>
+      <div class="post-meta">
+        <time class="post-date" datetime={v.data.date.toISOString().split("T")[0]}>
+          {formatDate(v.data.date)}
+        </time>
+        <span class={`post-tag tag-${v.data.tag}`}>{v.data.tag}</span>
+      </div>
+      <h2 class="post-title">
+        <a href={`/posts/${v.id}`}>{v.data.title}</a>
+      </h2>
+      <p class="post-excerpt">{v.data.excerpt}</p>
+    </div>
+  ))}
 </li>
