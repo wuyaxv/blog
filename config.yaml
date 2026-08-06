@@ -104,9 +104,13 @@ contacts:
     #icon: fa-solid fa-envelope
 
 # ── footer ─────────────────────────────────────────────────────────────────
+# extra: free-text holder rendered side by side on the right of the copyright.
+# Leave empty ("") to hide it. Supports Markdown-style links [text](https://...)
+# (same rules as the about bio: http(s)/relative URLs only, opened in a new tab).
 footer:
   copyright_holder: Notes From the Underground
   blog_url: https://blog.wuyaxu.com
+  extra: 
 
 # ── tracking ───────────────────────────────────────────────────────────────
 # Sensitive credentials (TURSO_DB_URL, TURSO_AUTH_TOKEN, ADMIN_PASSWORD,

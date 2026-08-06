@@ -57,6 +57,7 @@ export interface Contact {
 export interface FooterConfig {
   copyright_holder: string;
   blog_url: string;
+  extra?: string;
 }
 
 export interface TrackingConfig {
