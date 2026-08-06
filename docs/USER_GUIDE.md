@@ -152,7 +152,29 @@ about:
 
 ### 2.1 创建新文章
 
-在 `src/content/blog/` 目录下新建 `.mdx` 文件。文件命名格式：
+推荐使用脚本创建（自动生成 frontmatter、资源目录和 `references.bib`）：
+
+```bash
+# 中文文章（默认）：生成 YYYY-MM-DD-my-post.md（无后缀）
+./scripts/write_blog.sh --title "我的文章" my-post
+
+# 英文文章：生成 YYYY-MM-DD-my-post-en.md（-en 后缀）
+./scripts/write_blog.sh --title "My Post" --lang en my-post
+```
+
+常用选项：`--tag`（tech/life/math）、`--excerpt`、`--status`（draft/publish）、`--date`、`--no-show-toc`，完整说明见 `./scripts/write_blog.sh --help`。
+
+**文件命名规则（双语文章共用 日期+slug）**：中文版无后缀（`2026-05-01-my-post.md`），英文版加 `-en` 后缀（`2026-05-01-my-post-en.md`），frontmatter 的 `lang` 字段用于区分两者。
+
+**列出文章 / 创建双语镜像**：
+
+```bash
+./scripts/write_blog.sh --list
+```
+
+列出全部文章（文件名、语言、状态、镜像情况、标题）。终端下可用 ↑/↓（或 k/j）交互选择，回车后确认即可为选中的文章创建对应语言的镜像版本——中文文章生成 `-en` 英文镜像，英文文章生成去掉 `-en` 的中文镜像。镜像文件会复制原文的 frontmatter（`lang` 自动翻转、`status` 强制为 `draft`、正文留空），并创建对应的资源目录和 `references.bib`。
+
+也可以手动创建：在 `src/content/blog/` 目录下新建 `.mdx` 文件。文件命名格式：
 
 ```
 YYYY-MM-DD-slug.mdx
@@ -447,6 +469,8 @@ lang: "en"
 ```
 
 > **单语文章**：如果不需要双语，省略 `lang` 字段即可（默认 `"zh"`），文件名也不需 `-en` 后缀。
+
+**博客列表的双语显示**：对于同时存在中英镜像的文章，列表页只会显示与当前界面语言匹配的版本（中文界面显示中文版，英文界面显示英文版），两个版本不会同时出现；没有镜像版本的文章则始终显示。该行为由文件名配对（共用 日期+slug，英文版加 `-en`）自动决定，无需额外配置。用 `./scripts/write_blog.sh --list` 可以查看每篇文章的镜像配对情况。
 
 #### `showToc` — 目录开关
 

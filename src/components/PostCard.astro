@@ -1,11 +1,12 @@
 ---
 import { formatDate } from "../lib/utils";
 
-const { post } = Astro.props;
+const { post, mirrored = false } = Astro.props;
 const { data, id } = post;
+const postLang = data.lang || "zh";
 ---
 
-<li class="post-card">
+<li class={`post-card post-lang-${postLang}${mirrored ? " post-mirrored" : ""}`}>
   <div class="post-meta">
     <time class="post-date" datetime={data.date.toISOString().split("T")[0]}>
       {formatDate(data.date)}

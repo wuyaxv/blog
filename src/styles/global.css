@@ -182,6 +182,11 @@ main { flex: 1; }
 .post-card { padding: 0.75rem 0; }
 .post-card + .post-card { border-top: 1px solid var(--border); }
 
+/* Bilingual pairs: show only the version matching the UI language.
+   Posts without a mirror (no .post-mirrored) are always visible. */
+[data-lang="zh"] .post-card.post-mirrored.post-lang-en { display: none; }
+[data-lang="en"] .post-card.post-mirrored.post-lang-zh { display: none; }
+
 .post-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
 .post-date { font-size: 0.75rem; color: var(--text-tertiary); }
 

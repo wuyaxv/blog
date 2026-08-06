@@ -41,7 +41,8 @@ site/
 ├── Dockerfile.ssr                 # SSR mode: node:22-alpine
 ├── docker-compose.yml             # Docker Compose (static + SSR profiles)
 ├── scripts/
-│   └── cache-assets.js            # Copies FA CSS + webfonts to public/assets/fa/
+│   ├── cache-assets.js            # Copies FA CSS + webfonts to public/assets/fa/
+│   └── write_blog.sh              # Creates posts (--list: interactive mirror creation)
 ├── db/
 │   └── migrations/
 │       └── 001_create_visits.sql  # Turso schema (auto-applied on first connection)
@@ -126,7 +127,15 @@ The `visits` table is also auto-created on first database connection via the mig
 
 ## Writing Posts
 
-Posts go in `src/content/blog/` with the naming convention `YYYY-MM-DD-slug.mdx`:
+Use the scaffold script (creates frontmatter, asset dir, and `references.bib`):
+
+```bash
+./scripts/write_blog.sh --title "Post Title" my-post        # Chinese → YYYY-MM-DD-my-post.md
+./scripts/write_blog.sh --title "Title" --lang en my-post   # English → YYYY-MM-DD-my-post-en.md
+./scripts/write_blog.sh --list                              # list posts, create zh↔en mirrors interactively
+```
+
+Bilingual pairs share date + slug; the English version appends `-en`. In the blog list, a paired post shows only the version matching the UI language; unpaired posts always show. Posts can also be created manually in `src/content/blog/` with the naming convention `YYYY-MM-DD-slug.mdx`:
 
 ```mdx
 ---
