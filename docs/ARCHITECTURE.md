@@ -245,6 +245,8 @@ site/
 │   │   ├── bio.ts                     # About page bio rendering with Markdown links
 │   │   ├── citation.ts               # BibTeX parsing and reference formatting
 │   │   ├── citation.test.ts          # Citation module unit tests
+│   │   ├── post-image.ts             # Post-local image resolution + -dark theme variants
+│   │   ├── post-image.test.ts        # Post image plugin unit tests
 │   │   └── utils.ts                   # Date formatting, slugify
 │   ├── pages/                         # File-based routing
 │   │   ├── index.astro                # Home page: post list
