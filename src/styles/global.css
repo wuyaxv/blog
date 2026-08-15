@@ -117,6 +117,14 @@ a:hover { background-position: 0% 0; }
 img { max-width: 100%; height: auto; display: block; margin: 1.25rem auto; }
 ::selection { background: var(--accent-dim); color: var(--text); }
 
+/* Theme-aware images: a `name-dark.<ext>` file next to `name.<ext>` produces
+   a .theme-image pair (see src/lib/post-image.ts); exactly one half is shown
+   based on the data-theme attribute on <html>. */
+.theme-image { display: contents; }
+.theme-image img.theme-dark { display: none; }
+[data-theme="dark"] .theme-image img.theme-light { display: none; }
+[data-theme="dark"] .theme-image img.theme-dark { display: block; }
+
 /* :::gallery image galleries (see src/lib/figure.ts) */
 figure.gallery { margin: 1.25rem auto; }
 .gallery-row {

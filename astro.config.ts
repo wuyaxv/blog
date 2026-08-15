@@ -10,6 +10,7 @@ import { rehypeCitationPlugin, remarkEscapedAtPlugin } from "./src/lib/citation"
 import { remarkGallery } from "./src/lib/figure";
 import { remarkMermaid } from "./src/lib/mermaid";
 import { rehypeHeadingLinks } from "./src/lib/heading";
+import { remarkPostImages } from "./src/lib/post-image";
 
 // BUILD_MODE: "static" (default, Vercel-optimized) or "ssr" (self-hosted via Node.js)
 const buildMode = process.env.BUILD_MODE || "static";
@@ -26,12 +27,12 @@ export default defineConfig({
     shikiConfig: {
       theme: "css-variables",
     },
-    remarkPlugins: [remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery],
+    remarkPlugins: [remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery, remarkPostImages],
     rehypePlugins: [rehypeCitationPlugin, rehypeHeadingLinks],
   },
   integrations: [
     mdx({
-      remarkPlugins: [remarkMath, remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery],
+      remarkPlugins: [remarkMath, remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery, remarkPostImages],
       rehypePlugins: [rehypeKatex, rehypeCitationPlugin, rehypeHeadingLinks],
     }),
     sitemap(),

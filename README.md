@@ -9,6 +9,7 @@ Personal blog — Astro 6 + MDX + Turso + ECharts.
 - **Admin dashboard**: ECharts charts (timeline, geo distribution, page ranking, realtime feed), JWT-free auth with client-side SHA-256
 - **Internationalization**: Chinese/English UI toggle, cookie-persisted, `data-i18n` attribute-driven
 - **Dark theme**: CSS custom properties, `prefers-color-scheme` with localStorage override
+- **Theme-aware images**: Bare filenames resolve to the post's asset directory; a `-dark.<ext>` file next to an image is auto-switched in dark mode (only declare the light version)
 - **SEO**: Sitemap, RSS, Open Graph, JSON-LD structured data, canonical URLs
 - **Config-driven**: Single `config.yaml` root config with TypeScript types via `src/config.ts`
 - **Contacts**: YAML-configured list, icon mode (FA7 self-hosted / custom SVG) or text mode
