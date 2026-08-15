@@ -95,6 +95,8 @@ src/content/blog/
 
 > **注意**：这两个特性只对 Markdown 图片语法（`![alt](url)`）生效；MDX 中的 JSX `<img>` 标签不经过该处理。外链 URL、以 `/` 开头的路径、data URI 均不受影响。
 
+> **故障排查**：如果切换明暗主题时图片没有变化，通常是 Astro dev server 的内容缓存未更新（Markdown 渲染结果按内容文件缓存，配置变更不会触发重算）。**完全重启 dev server**（Ctrl+C 后重新 `npm run dev`）即可；仍无效时删除 `.astro/` 目录再重启。`astro build` 每次都会重新处理内容，不受此缓存影响。
+
 ### 基础语法
 
 **Markdown 语法**（最简形式）：
