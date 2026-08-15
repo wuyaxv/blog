@@ -20,7 +20,7 @@
     "@astrojs/vercel": "^10.0.7",
     "@libsql/client": "^0.17.3",
     "astro": "^6.3.3",
-    "echarts": "^6.0.0",
+    "echarts": "^6.1.0",
     "github-slugger": "^2.0.0",
     "mermaid": "^11.16.0",
     "rehype-katex": "^7.0.1",
