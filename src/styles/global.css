@@ -470,7 +470,7 @@ code { font-family: "Source Code Pro", "Monaco", "Consolas", monospace; font-siz
   background: transparent;
   padding: 0.05rem 0;
   font-size: 0.8125rem;
-  color: var(--accent);
+  color: var(--text-tertiary);
 }
 
 .syn-kw  { color: var(--syn-kw); }
