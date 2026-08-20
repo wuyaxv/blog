@@ -145,11 +145,13 @@ figure.gallery > .gallery-caption { margin-top: 0.75rem; }
   .gallery-item { flex: 1 1 100%; }
 }
 
-h1, h2, h3, h4 { line-height: 1.4; font-weight: 500; scroll-margin-top: 2.5rem; }
-h1 { font-size: 1.067rem; color: var(--h1); margin: 1.5rem 0 0.75rem; }
-h2 { font-size: 1rem;     color: var(--h2); margin: 1.25rem 0 0.5rem; }
-h3 { font-size: 0.933rem; color: var(--h3); margin: 1rem 0 0.5rem; }
-h4 { font-size: 0.867rem; color: var(--h4); margin: 0.75rem 0 0.5rem; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.4; font-weight: 500; scroll-margin-top: 2.5rem; }
+h1 { font-size: 1.067rem; color: var(--h1); margin: 2rem 0 0.75rem; }
+h2 { font-size: 1.25rem;  color: var(--h2); margin: 3rem 0 0.5rem; }
+h3 { font-size: 1.167rem; color: var(--h3); margin: 2.5rem 0 0.5rem; }
+h4 { font-size: 1.1rem;   color: var(--h4); margin: 2rem 0 0.5rem; }
+h5 { font-size: 1.067rem; color: var(--h4); margin: 1.75rem 0 0.5rem; }
+h6 { font-size: 1.033rem; color: var(--h4); margin: 1.5rem 0 0.5rem; }
 h1:first-child { margin-top: 0; }
 
 p { margin: 0.5rem 0; }
@@ -283,12 +285,16 @@ main { flex: 1; }
 /* Lower headings: reduced opacity */
 .post-content h2,
 .post-content h3,
-.post-content h4 { color: color-mix(in srgb, var(--text-tertiary) 100%, transparent); }
+.post-content h4,
+.post-content h5,
+.post-content h6 { color: color-mix(in srgb, var(--text-tertiary) 100%, transparent); }
 
 /* Dark theme: slightly different opacity values for better legibility on dark bg */
 [data-theme="dark"] .post-content h2,
 [data-theme="dark"] .post-content h3,
-[data-theme="dark"] .post-content h4 { color: color-mix(in srgb, var(--text-tertiary) 100%, transparent); }
+[data-theme="dark"] .post-content h4,
+[data-theme="dark"] .post-content h5,
+[data-theme="dark"] .post-content h6 { color: color-mix(in srgb, var(--text-tertiary) 100%, transparent); }
 
 /* Links: slightly lighter than body text, purple accent on hover */
 .post-content a {
