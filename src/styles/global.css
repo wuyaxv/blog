@@ -454,11 +454,13 @@ pre.astro-code {
   color: var(--accent-hover);
 }
 
-pre::-webkit-scrollbar {
+pre::-webkit-scrollbar,
+.katex-display::-webkit-scrollbar {
   height: 4px;
 }
 
-pre::-webkit-scrollbar-thumb {
+pre::-webkit-scrollbar-thumb,
+.katex-display::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 2px;
 }
