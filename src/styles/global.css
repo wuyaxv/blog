@@ -236,7 +236,13 @@ main { flex: 1; }
   max-height: calc(100vh - 3rem);
   overflow-y: auto;
   margin-left: calc(-1 * var(--toc-width) - 2.5rem);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
+.toc::-webkit-scrollbar { width: 4px; }
+.toc::-webkit-scrollbar-track { background: transparent; }
+.toc::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.toc:hover::-webkit-scrollbar-thumb { background: var(--text-tertiary); }
 .toc-title {
   font-size: 0.625rem; font-weight: 400; text-transform: uppercase;
   letter-spacing: 0.06em; color: var(--text-tertiary); margin-bottom: 0.5rem;
