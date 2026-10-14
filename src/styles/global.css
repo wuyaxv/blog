@@ -154,7 +154,7 @@ h5 { font-size: 1.067rem; color: var(--h4); margin: 1.75rem 0 0.5rem; }
 h6 { font-size: 1.033rem; color: var(--h4); margin: 1.5rem 0 0.5rem; }
 h1:first-child { margin-top: 0; }
 
-p { margin: 0.5rem 0; }
+p { margin: 0.75rem 0; }
 
 .toggles {
   position: fixed; top: 1rem; right: 1rem;
