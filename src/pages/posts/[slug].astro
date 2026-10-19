@@ -52,7 +52,7 @@ const jsonLd = {
     <div class="post-layout">
       {showToc && <Toc items={tocItems} />}
       <article class="post-content">
-        <Fragment set:html={`<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`} />
+        <Fragment set:html={`<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`} />
         <a href="/" class="post-back" data-i18n="backToBlog">← Blog</a>
         <div class="post-header">
           <div class="post-meta">

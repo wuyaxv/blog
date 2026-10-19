@@ -1,27 +1,104 @@
 import { readFileSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve, join } from "node:path";
 
 interface BibEntry {
   type: string;
   author: string;
   title: string;
+  year: string;
   journal?: string;
   booktitle?: string;
   volume?: string;
   number?: string;
   pages?: string;
-  year: string;
   publisher?: string;
   edition?: string;
   url?: string;
+  doi?: string;
+  editor?: string;
+  school?: string;
+  institution?: string;
+  organization?: string;
+  howpublished?: string;
+  note?: string;
+  urldate?: string;
+  series?: string;
+  address?: string;
+  month?: string;
 }
 
 // ── BibTeX parsing ─────────────────────────────────────────────────────────
 
-const FIELD_RE = /\b(\w+)\s*=\s*[{"]([^}"]+)[}"]/gm;
 const ENTRY_RE =
   /@(\w+)\s*\{\s*([^,]+),\s*([\s\S]*?)\}(?=\s*(?:@|\s*$))/g;
+
+// Strip protective braces and collapse interior whitespace/newlines.
+function cleanFieldValue(value: string): string {
+  return value.replace(/[{}]/g, "").replace(/\s+/g, " ").trim();
+}
+
+// Scanner-based field parser. Unlike a flat regex it handles arbitrarily
+// nested braces (`title = {{MapReduce}: Simplified ...}`), quoted values
+// (`title = "..."`) and bare values (`year = 1978`).
+function parseBibFields(body: string): Array<[string, string]> {
+  const fields: Array<[string, string]> = [];
+  let i = 0;
+  const n = body.length;
+
+  while (i < n) {
+    // Skip separators between fields.
+    while (i < n && /[\s,]/.test(body[i])) i++;
+    const nameMatch = /^[A-Za-z][A-Za-z0-9_-]*/.exec(body.slice(i));
+    if (!nameMatch) break;
+    const name = nameMatch[0].toLowerCase();
+    i += nameMatch[0].length;
+
+    while (i < n && /\s/.test(body[i])) i++;
+    if (body[i] !== "=") {
+      // Not an assignment (stray token) — skip to the next comma.
+      while (i < n && body[i] !== ",") i++;
+      continue;
+    }
+    i++; // consume "="
+    while (i < n && /\s/.test(body[i])) i++;
+
+    let value = "";
+    if (body[i] === "{") {
+      // Braced value: scan with depth tracking so nested braces survive.
+      let depth = 0;
+      const start = i + 1;
+      i++;
+      while (i < n) {
+        if (body[i] === "{") depth++;
+        else if (body[i] === "}") {
+          if (depth === 0) break;
+          depth--;
+        }
+        i++;
+      }
+      value = body.slice(start, i);
+      i++; // consume closing "}"
+    } else if (body[i] === '"') {
+      // Quoted value: braces may nest inside; a quote only closes at depth 0.
+      const start = ++i;
+      let depth = 0;
+      while (i < n && (body[i] !== '"' || depth > 0)) {
+        if (body[i] === "{") depth++;
+        else if (body[i] === "}" && depth > 0) depth--;
+        i++;
+      }
+      value = body.slice(start, i);
+      i++; // consume closing quote
+    } else {
+      // Bare value (numbers, macros): runs to the next comma or "}".
+      const start = i;
+      while (i < n && body[i] !== "," && body[i] !== "}") i++;
+      value = body.slice(start, i).trim();
+    }
+    fields.push([name, cleanFieldValue(value)]);
+  }
+  return fields;
+}
 
 export function parseBibtex(content: string): Map<string, BibEntry> {
   const entries = new Map<string, BibEntry>();
@@ -31,21 +108,17 @@ export function parseBibtex(content: string): Map<string, BibEntry> {
   while ((match = regex.exec(content)) !== null) {
     const type = match[1].toLowerCase();
     const key = match[2].trim().toLowerCase();
-    const body = match[3];
     const entry: BibEntry = { type, author: "", title: "", year: "" };
-    const fieldRegex = new RegExp(FIELD_RE.source, FIELD_RE.flags);
-    let fm: RegExpExecArray | null;
-    while ((fm = fieldRegex.exec(body)) !== null) {
-      const field = fm[1].trim().toLowerCase();
-      const value = fm[2].trim();
+    for (const [field, value] of parseBibFields(match[3])) {
       switch (field) {
         case "author":
           entry.author = value;
           break;
         case "title":
-          entry.title = value.replace(/[{}]/g, "");
+          entry.title = value;
           break;
         case "journal":
+        case "journaltitle":
           entry.journal = value;
           break;
         case "booktitle":
@@ -63,6 +136,14 @@ export function parseBibtex(content: string): Map<string, BibEntry> {
         case "year":
           entry.year = value;
           break;
+        case "date": {
+          // BibLaTeX-style date (e.g. 2008-05-01): derive the year.
+          if (!entry.year) {
+            const m = /(\d{4})/.exec(value);
+            if (m) entry.year = m[1];
+          }
+          break;
+        }
         case "publisher":
           entry.publisher = value;
           break;
@@ -72,20 +153,44 @@ export function parseBibtex(content: string): Map<string, BibEntry> {
         case "url":
           entry.url = value;
           break;
+        case "doi":
+          entry.doi = value;
+          break;
+        case "editor":
+          entry.editor = value;
+          break;
+        case "school":
+          entry.school = value;
+          break;
+        case "institution":
+          entry.institution = value;
+          break;
+        case "organization":
+          entry.organization = value;
+          break;
+        case "howpublished":
+          entry.howpublished = value;
+          break;
+        case "note":
+          entry.note = value;
+          break;
+        case "urldate":
+          entry.urldate = value;
+          break;
+        case "series":
+          entry.series = value;
+          break;
+        case "address":
+          entry.address = value;
+          break;
+        case "month":
+          entry.month = value;
+          break;
       }
     }
     entries.set(key, entry);
   }
   return entries;
-}
-
-function loadEntries(): Map<string, BibEntry> {
-  const bibPath = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    "../data/references.bib",
-  );
-  const bibRaw = readFileSync(bibPath, "utf-8");
-  return parseBibtex(bibRaw);
 }
 
 // ── Path resolution ────────────────────────────────────────────────────────
@@ -168,6 +273,14 @@ function escapeHtml(str: string): string {
     .replace(/"/g, "&quot;");
 }
 
+// Anchor ids/hrefs are built from citekeys; strip anything outside a
+// conservative charset so a malformed bib key can never break out of the
+// attribute context. Applied on both sides (link + target) so anchors
+// stay consistent.
+function safeKeyId(key: string): string {
+  return key.replace(/[^a-z0-9\-_:.]/g, "");
+}
+
 function getAuthorLastName(author: string): string {
   const authors = author.split(/\s+and\s+/);
   const lastNames = authors.map((a) => a.split(",")[0].trim());
@@ -176,13 +289,13 @@ function getAuthorLastName(author: string): string {
   return `${lastNames[0]} et al.`;
 }
 
-function formatCitationHtml(
+function formatCitationParts(
   entry: BibEntry,
   key: string,
   fmt: "paren" | "intext" | "yearonly",
-): string {
+): { text: string; href: string } {
   const author = getAuthorLastName(entry.author);
-  const year = entry.year;
+  const year = entry.year || "n.d.";
   let text: string;
   switch (fmt) {
     case "paren":
@@ -195,7 +308,16 @@ function formatCitationHtml(
       text = `(${year})`;
       break;
   }
-  return `<a href="#ref-${key}" class="citation-link">${text}</a>`;
+  return { text, href: `#ref-${safeKeyId(key)}` };
+}
+
+function formatCitationHtml(
+  entry: BibEntry,
+  key: string,
+  fmt: "paren" | "intext" | "yearonly",
+): string {
+  const { text, href } = formatCitationParts(entry, key, fmt);
+  return `<a href="${href}" class="citation-link">${escapeHtml(text)}</a>`;
 }
 
 // ── Bibliography generation ────────────────────────────────────────────────
@@ -204,33 +326,230 @@ function safeUrl(url: string): string | null {
   return /^https?:\/\//i.test(url) ? url : null;
 }
 
+// ── Bibliography parts ─────────────────────────────────────────────────────
+//
+// Each reference entry is built as a flat list of parts. Two renderers share
+// this single source of truth:
+//   - serializeBibPart()  → HTML string (processCitations string API)
+//   - bibPartToHast()     → hast nodes (rehype plugin; the MDX recma compiler
+//                           cannot handle `raw` nodes, so the plugin must
+//                           emit real element trees)
+
+type BibPart =
+  | { kind: "text"; value: string }
+  | { kind: "i"; value: string }
+  | { kind: "a"; href: string; children: BibPart[] };
+
+function serializeBibPart(part: BibPart): string {
+  switch (part.kind) {
+    case "text":
+      return escapeHtml(part.value);
+    case "i":
+      return `<i>${escapeHtml(part.value)}</i>`;
+    case "a":
+      return `<a href="${escapeHtml(part.href)}" target="_blank" rel="noopener" class="bib-url">${part.children.map(serializeBibPart).join("")}</a>`;
+  }
+}
+
+function bibPartToHast(part: BibPart): any {
+  switch (part.kind) {
+    case "text":
+      return { type: "text", value: part.value };
+    case "i":
+      return {
+        type: "element",
+        tagName: "i",
+        properties: {},
+        children: [{ type: "text", value: part.value }],
+      };
+    case "a":
+      return {
+        type: "element",
+        tagName: "a",
+        properties: {
+          href: part.href,
+          target: "_blank",
+          rel: ["noopener"],
+          className: ["bib-url"],
+        },
+        children: part.children.map(bibPartToHast),
+      };
+  }
+}
+
+function formatBibEntryParts(key: string, entry: BibEntry): BibPart[] {
+  const parts: BibPart[] = [];
+  const text = (value: string): BibPart => ({ kind: "text", value });
+  const ital = (value: string): BibPart => ({ kind: "i", value });
+  const firstOf = (...vals: Array<string | undefined>): string | undefined =>
+    vals.find((v) => v !== undefined && v !== "");
+
+  const authorList = entry.author ? entry.author.replace(/\s+and\s+/g, ", ") : "";
+  const year = entry.year || "n.d.";
+  const safeLink = entry.url ? safeUrl(entry.url) : null;
+
+  parts.push(text(authorList ? `${authorList} (${year}). ` : `(${year}). `));
+  if (safeLink) {
+    parts.push({ kind: "a", href: safeLink, children: [ital(entry.title)] });
+  } else {
+    parts.push(ital(entry.title));
+  }
+  parts.push(text("."));
+
+  switch (entry.type) {
+    case "article": {
+      if (entry.journal) {
+        parts.push(text(" "), ital(entry.journal));
+        if (entry.volume) parts.push(text(`, ${entry.volume}`));
+        if (entry.number) parts.push(text(`(${entry.number})`));
+        if (entry.pages) parts.push(text(`, ${entry.pages}`));
+        parts.push(text("."));
+      }
+      break;
+    }
+    case "book": {
+      if (entry.series) parts.push(text(" "), ital(entry.series), text("."));
+      if (entry.edition) parts.push(text(` (${entry.edition} ed.)`));
+      if (entry.publisher) parts.push(text(` ${entry.publisher}.`));
+      break;
+    }
+    case "inbook":
+    case "incollection": {
+      if (entry.booktitle) {
+        parts.push(text(" In"));
+        if (entry.editor) {
+          const plural = /\s+and\s+/.test(entry.editor);
+          const editors = entry.editor.replace(/\s+and\s+/g, ", ");
+          parts.push(text(` ${editors} (Ed${plural ? "s" : ""}.),`));
+        }
+        parts.push(text(" "), ital(entry.booktitle));
+        if (entry.pages) parts.push(text(` (pp. ${entry.pages})`));
+        parts.push(text("."));
+      }
+      if (entry.edition) parts.push(text(` (${entry.edition} ed.)`));
+      if (entry.publisher) parts.push(text(` ${entry.publisher}.`));
+      break;
+    }
+    case "inproceedings":
+    case "conference": {
+      if (entry.booktitle) {
+        parts.push(text(" In "), ital(entry.booktitle));
+        if (entry.pages) parts.push(text(` (pp. ${entry.pages})`));
+        parts.push(text("."));
+      }
+      const pub = firstOf(entry.publisher, entry.organization);
+      if (pub) parts.push(text(` ${pub}.`));
+      break;
+    }
+    case "proceedings": {
+      const pub = firstOf(entry.publisher, entry.organization);
+      if (pub) parts.push(text(` ${pub}.`));
+      break;
+    }
+    case "phdthesis": {
+      parts.push(text(" [Doctoral dissertation]."));
+      const school = firstOf(entry.school, entry.institution);
+      if (school) parts.push(text(` ${school}.`));
+      break;
+    }
+    case "mastersthesis": {
+      parts.push(text(" [Master's thesis]."));
+      const school = firstOf(entry.school, entry.institution);
+      if (school) parts.push(text(` ${school}.`));
+      break;
+    }
+    case "thesis": {
+      parts.push(text(entry.note ? ` [${entry.note}].` : " [Thesis]."));
+      const school = firstOf(entry.school, entry.institution);
+      if (school) parts.push(text(` ${school}.`));
+      break;
+    }
+    case "techreport":
+    case "report": {
+      if (entry.number) parts.push(text(` (Report No. ${entry.number})`));
+      const inst = firstOf(entry.institution, entry.organization, entry.publisher);
+      if (inst) parts.push(text(` ${inst}.`));
+      break;
+    }
+    case "manual": {
+      const org = firstOf(entry.organization, entry.publisher);
+      if (org) parts.push(text(` ${org}.`));
+      if (entry.edition) parts.push(text(` ${entry.edition} ed.`));
+      break;
+    }
+    case "booklet": {
+      const how = firstOf(entry.howpublished, entry.publisher);
+      if (how) parts.push(text(` ${how}.`));
+      break;
+    }
+    case "unpublished": {
+      parts.push(text(" [Unpublished manuscript]."));
+      if (entry.note) parts.push(text(` ${entry.note}.`));
+      break;
+    }
+    case "patent": {
+      if (entry.number) parts.push(text(` Patent No. ${entry.number}.`));
+      break;
+    }
+    case "online":
+    case "webpage":
+    case "www": {
+      // Web page / blog post: site name from organization, publisher or
+      // howpublished; optional access date from urldate.
+      const site = firstOf(entry.organization, entry.publisher, entry.howpublished);
+      if (site) parts.push(text(" "), ital(site), text("."));
+      if (entry.urldate) parts.push(text(` Retrieved ${entry.urldate}.`));
+      break;
+    }
+    default: {
+      // @misc and unknown types: heuristic fallback (journal → article-like,
+      // booktitle → proceedings-like, publisher → book-like).
+      if (entry.journal) {
+        parts.push(text(" "), ital(entry.journal));
+        if (entry.volume) parts.push(text(`, ${entry.volume}`));
+        if (entry.number) parts.push(text(`(${entry.number})`));
+        if (entry.pages) parts.push(text(`, ${entry.pages}`));
+        parts.push(text("."));
+      } else if (entry.booktitle) {
+        parts.push(text(" In "), ital(entry.booktitle));
+        if (entry.pages) parts.push(text(` (pp. ${entry.pages})`));
+        parts.push(text("."));
+      } else if (entry.publisher) {
+        if (entry.edition) parts.push(text(` (${entry.edition} ed.)`));
+        parts.push(text(` ${entry.publisher}.`));
+      } else if (entry.howpublished) {
+        parts.push(text(` ${entry.howpublished}.`));
+      } else if (entry.note) {
+        parts.push(text(` ${entry.note}.`));
+      }
+      break;
+    }
+  }
+
+  if (entry.doi) {
+    const doi = entry.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").trim();
+    if (doi) {
+      const doiUrl = safeUrl(`https://doi.org/${doi}`);
+      if (doiUrl) {
+        parts.push(
+          text(" "),
+          { kind: "a", href: doiUrl, children: [text(doiUrl)] },
+          text("."),
+        );
+      }
+    }
+  }
+
+  return parts;
+}
+
 function formatBibEntry(
   num: number,
   key: string,
   entry: BibEntry,
 ): string {
-  const author = entry.author.replace(/\s+and\s+/g, ", ");
-  const safeLink = entry.url ? safeUrl(entry.url) : null;
-  const titleHtml = safeLink
-    ? `<a href="${safeLink}" target="_blank" rel="noopener" class="bib-url"><i>${entry.title}</i></a>`
-    : `<i>${entry.title}</i>`;
-
-  let ref = `${author} (${entry.year}). ${titleHtml}.`;
-  if (entry.journal) {
-    ref += ` <i>${entry.journal}</i>`;
-    if (entry.volume) ref += `, ${entry.volume}`;
-    if (entry.number) ref += `(${entry.number})`;
-    if (entry.pages) ref += `, ${entry.pages}`;
-    ref += ".";
-  } else if (entry.booktitle) {
-    ref += ` In <i>${entry.booktitle}</i>`;
-    if (entry.pages) ref += ` (pp. ${entry.pages})`;
-    ref += ".";
-  } else if (entry.publisher) {
-    if (entry.edition) ref += ` (${entry.edition} ed.)`;
-    ref += ` ${entry.publisher}.`;
-  }
-  return `<div class="csl-entry" id="ref-${key}">[${num}] ${ref}</div>`;
+  const body = formatBibEntryParts(key, entry).map(serializeBibPart).join("");
+  return `<div class="csl-entry" id="ref-${safeKeyId(key)}">[${num}] ${body}</div>`;
 }
 
 export function generateBibliography(
@@ -247,17 +566,70 @@ export function generateBibliography(
   return `<div id="refs" class="references csl-bib-body">\n${lines.join("\n")}\n</div>`;
 }
 
+// hast counterparts for the rehype plugin (MDX-safe, no `raw` nodes).
+
+function buildBibliographyNode(
+  cited: Map<string, number>,
+  entries: Map<string, BibEntry>,
+): any | null {
+  const sorted = [...cited.entries()].sort((a, b) => a[1] - b[1]);
+  const children: any[] = [];
+  for (const [key, num] of sorted) {
+    const entry = entries.get(key);
+    if (!entry) continue;
+    children.push({
+      type: "element",
+      tagName: "div",
+      properties: { className: ["csl-entry"], id: `ref-${safeKeyId(key)}` },
+      children: [
+        { type: "text", value: `[${num}] ` },
+        ...formatBibEntryParts(key, entry).map(bibPartToHast),
+      ],
+    });
+  }
+  if (children.length === 0) return null;
+  return {
+    type: "element",
+    tagName: "div",
+    properties: { id: "refs", className: ["references", "csl-bib-body"] },
+    children,
+  };
+}
+
+function buildHighlightScriptNode(): any {
+  return {
+    type: "element",
+    tagName: "script",
+    properties: {},
+    children: [{ type: "text", value: HIGHLIGHT_SCRIPT_BODY }],
+  };
+}
+
 // ── Highlight animation script ─────────────────────────────────────────────
+
+const HIGHLIGHT_SCRIPT_BODY = `(function(){function h(){var e=window.location.hash;if(!e||!e.match(/^#ref-/))return;var t=document.querySelector(e);if(!t)return;t.classList.add("citation-highlight");setTimeout(function(){t.classList.remove("citation-highlight")},2000)}window.addEventListener("DOMContentLoaded",function(){setTimeout(h,100)});window.addEventListener("hashchange",h);document.addEventListener("click",function(e){var t=e.target.closest("a.citation-link");if(!t)return;setTimeout(h,100)})})();`;
 
 const HIGHLIGHT_SCRIPT = `
 <script>
-(function(){function h(){var e=window.location.hash;if(!e||!e.match(/^#ref-/))return;var t=document.querySelector(e);if(!t)return;t.classList.add("citation-highlight");setTimeout(function(){t.classList.remove("citation-highlight")},2000)}window.addEventListener("DOMContentLoaded",function(){setTimeout(h,100)});window.addEventListener("hashchange",h);document.addEventListener("click",function(e){var t=e.target.closest("a.citation-link");if(!t)return;setTimeout(h,100)})})();
+${HIGHLIGHT_SCRIPT_BODY}
 </script>`;
 
 // ── Citation regex ─────────────────────────────────────────────────────────
+//
+// `\nocite{k1, k2}` lists entries in the bibliography without an in-text
+// citation (BibTeX idiom); the directive itself never renders. Citation
+// matches keep their original group layout, shifted by one:
+//   group 1 = nocite payload, group 2 = "-", group 3 = bracketed keys,
+//   group 4 = in-text key.
 
 const CITATION_RE =
   /\[(-?)@([^\]]+)\]|(?<=^|\s)@(\w[\w-]*)/g;
+
+const TOKEN_RE_SOURCE = `\\\\nocite\\{([^}]*)\\}|${CITATION_RE.source}`;
+
+function makeTokenRe(): RegExp {
+  return new RegExp(TOKEN_RE_SOURCE, "g");
+}
 
 // Code samples must never produce citations; link text is skipped so a
 // citation link can never nest inside another anchor.
@@ -275,7 +647,7 @@ function isSkippedElement(node: any): boolean {
 // raw source via position offsets: a source-escaped `@` becomes a
 // private-use sentinel CITATION_RE cannot match, restored after processing.
 
-const ESCAPED_AT_SENTINEL = "\uE000";
+const ESCAPED_AT_SENTINEL = String.fromCharCode(0xE000);
 
 // CommonMark escapable ASCII punctuation.
 const ASCII_PUNCT_RE = /^[!-/:-@[-`{-~]$/;
@@ -361,9 +733,9 @@ function restoreEscapedAts(node: any): void {
 // ── Key extraction helpers ─────────────────────────────────────────────────
 
 function extractKeys(match: RegExpExecArray): string[] {
-  const dash = match[1]; // "-" for [-@key]
-  const bracketedKeys = match[2]; // "k1; @k2" for [@key] or [-@key]
-  const intextKey = match[3]; // "k1" for @key (inline)
+  const dash = match[2]; // "-" for [-@key]
+  const bracketedKeys = match[3]; // "k1; @k2" for [@key] or [-@key]
+  const intextKey = match[4]; // "k1" for @key (inline)
 
   if (dash === "-" && bracketedKeys !== undefined) {
     return [bracketedKeys.trim().toLowerCase()];
@@ -377,11 +749,26 @@ function extractKeys(match: RegExpExecArray): string[] {
   return [];
 }
 
+// `\nocite{...}` payload: comma- or semicolon-separated citekeys.
+function extractNociteKeys(raw: string): string[] {
+  return raw
+    .split(/[;,]/)
+    .map((k) => k.trim().replace(/^@/, "").toLowerCase())
+    .filter((k) => k.length > 0);
+}
+
+// Normalize a frontmatter nocite entry to a citekey.
+function normalizeNociteKey(raw: unknown): string {
+  return typeof raw === "string"
+    ? raw.trim().replace(/^@/, "").toLowerCase()
+    : "";
+}
+
 // ── Markdown string processor ──────────────────────────────────────────────
 
 export function processCitations(
   markdown: string,
-  options?: { postSlug?: string },
+  options?: { postSlug?: string; nocite?: string[] },
 ): string {
   const entries = options?.postSlug
     ? loadCascadedEntries(options.postSlug)
@@ -390,8 +777,21 @@ export function processCitations(
   let nextNum = 1;
 
   const processed = markdown.replace(
-    new RegExp(CITATION_RE.source, "g"),
-    (full: string, dash: string, keys: string, intextKey: string) => {
+    makeTokenRe(),
+    (
+      full: string,
+      nociteRaw: string,
+      dash: string,
+      keys: string,
+      intextKey: string,
+    ) => {
+      if (nociteRaw !== undefined) {
+        // \nocite{k1, k2}: bibliography-only, directive is not rendered.
+        for (const k of extractNociteKeys(nociteRaw)) {
+          if (entries.has(k) && !cited.has(k)) cited.set(k, nextNum++);
+        }
+        return "";
+      }
       if (dash === "-") {
         const key = keys.trim().toLowerCase();
         const entry = entries.get(key);
@@ -415,9 +815,9 @@ export function processCitations(
             const entry = entries.get(k);
             if (entry) {
               if (!cited.has(k)) cited.set(k, nextNum++);
-              const author = getAuthorLastName(entry.author);
-              const year = entry.year;
-              parts.push(`<a href="#ref-${k}" class="citation-link">${author}, ${year}</a>`);
+              const author = escapeHtml(getAuthorLastName(entry.author));
+              const year = escapeHtml(entry.year || "n.d.");
+              parts.push(`<a href="#ref-${safeKeyId(k)}" class="citation-link">${author}, ${year}</a>`);
             }
           }
           if (parts.length > 0) return `(${parts.join("; ")})`;
@@ -433,6 +833,12 @@ export function processCitations(
       return full;
     },
   );
+
+  // Explicit nocite option: appended after all document-order citations.
+  for (const rawKey of options?.nocite ?? []) {
+    const k = normalizeNociteKey(rawKey);
+    if (k && entries.has(k) && !cited.has(k)) cited.set(k, nextNum++);
+  }
 
   if (cited.size > 0) {
     return processed + "\n\n" + generateBibliography(cited, entries);
@@ -458,19 +864,28 @@ export function rehypeCitationPlugin(): (tree: any, vfile: any) => void {
       ? extractSlug(vfile.path)
       : null;
     const entries = loadCascadedEntries(slug);
-    const citeRe = new RegExp(CITATION_RE.source, CITATION_RE.flags);
 
     let nextNum = 1;
     const numberAssignments = new Map<string, number>();
+    let sawNociteDirective = false;
 
     // ── First pass: collect keys and assign numbers ─────────────────────────
 
     function collect(node: any) {
       if (isSkippedElement(node)) return;
       if (node.type === "text") {
-        const regex = new RegExp(citeRe.source, citeRe.flags);
+        const regex = makeTokenRe();
         let m: RegExpExecArray | null;
         while ((m = regex.exec(node.value)) !== null) {
+          if (m[1] !== undefined) {
+            sawNociteDirective = true;
+            for (const k of extractNociteKeys(m[1])) {
+              if (entries.has(k) && !numberAssignments.has(k)) {
+                numberAssignments.set(k, nextNum++);
+              }
+            }
+            continue;
+          }
           for (const k of extractKeys(m)) {
             if (entries.has(k) && !numberAssignments.has(k)) {
               numberAssignments.set(k, nextNum++);
@@ -486,17 +901,51 @@ export function rehypeCitationPlugin(): (tree: any, vfile: any) => void {
     }
     collect(tree);
 
-    // ── Second pass: replace text nodes with raw HTML ──────────────────────
+    // Frontmatter `nocite: [key1, key2]` — the MDX-safe way to list
+    // references without an in-text citation (in MDX, `{...}` parses as a
+    // JS expression, so the inline \nocite{...} directive is .md-only).
+    // Numbered after all document-order citations, in frontmatter order.
+    const fmNocite: unknown = vfile?.data?.astro?.frontmatter?.nocite;
+    if (Array.isArray(fmNocite)) {
+      for (const rawKey of fmNocite) {
+        const k = normalizeNociteKey(rawKey);
+        if (k && entries.has(k) && !numberAssignments.has(k)) {
+          numberAssignments.set(k, nextNum++);
+        }
+      }
+    }
 
-    function renderCitation(m: RegExpExecArray): string | null {
-      const dash = m[1];
-      const bracketedKeys = m[2];
-      const intextKey = m[3];
+    // ── Second pass: replace text nodes with hast element nodes ────────────
+    //
+    // Replacements are real hast elements (never `raw` nodes): the MDX recma
+    // compiler cannot handle `raw`, and plain text nodes keep the surrounding
+    // content automatically escaped by the serializer in both pipelines.
+
+    function citationLinkElement(
+      entry: BibEntry,
+      key: string,
+      fmt: "paren" | "intext" | "yearonly",
+    ): any {
+      const { text, href } = formatCitationParts(entry, key, fmt);
+      return {
+        type: "element",
+        tagName: "a",
+        properties: { href, className: ["citation-link"] },
+        children: [{ type: "text", value: text }],
+      };
+    }
+
+    // Returns the replacement nodes for one citation match, or null when the
+    // matched keys are unknown (original text is then left untouched).
+    function renderCitationNodes(m: RegExpExecArray): any[] | null {
+      const dash = m[2];
+      const bracketedKeys = m[3];
+      const intextKey = m[4];
 
       if (dash === "-" && bracketedKeys !== undefined) {
         const key = bracketedKeys.trim().toLowerCase();
         const entry = entries.get(key);
-        return entry ? formatCitationHtml(entry, key, "yearonly") : null;
+        return entry ? [citationLinkElement(entry, key, "yearonly")] : null;
       }
       if (bracketedKeys !== undefined) {
         const keyList = bracketedKeys
@@ -504,70 +953,107 @@ export function rehypeCitationPlugin(): (tree: any, vfile: any) => void {
           .map((k: string) => k.trim().replace(/^@/, "").toLowerCase());
         if (keyList.length === 1) {
           const entry = entries.get(keyList[0]);
-          return entry ? formatCitationHtml(entry, keyList[0], "paren") : null;
+          return entry
+            ? [citationLinkElement(entry, keyList[0], "paren")]
+            : null;
         }
-        const parts: string[] = [];
+        const nodes: any[] = [{ type: "text", value: "(" }];
+        let linked = 0;
         for (const k of keyList) {
           const entry = entries.get(k);
           if (entry) {
-            const author = getAuthorLastName(entry.author);
-            const year = entry.year;
-            parts.push(`<a href="#ref-${k}" class="citation-link">${escapeHtml(author)}, ${year}</a>`);
+            if (linked > 0) nodes.push({ type: "text", value: "; " });
+            linked++;
+            nodes.push(
+              {
+                type: "element",
+                tagName: "a",
+                properties: {
+                  href: `#ref-${safeKeyId(k)}`,
+                  className: ["citation-link"],
+                },
+                children: [
+                  {
+                    type: "text",
+                    value: `${getAuthorLastName(entry.author)}, ${entry.year || "n.d."}`,
+                  },
+                ],
+              },
+            );
           }
         }
-        return parts.length > 0 ? `(${parts.join("; ")})` : null;
+        if (linked === 0) return null;
+        nodes.push({ type: "text", value: ")" });
+        return nodes;
       }
       if (intextKey !== undefined) {
         const key = intextKey.trim().toLowerCase();
         const entry = entries.get(key);
-        return entry ? formatCitationHtml(entry, key, "intext") : null;
+        return entry ? [citationLinkElement(entry, key, "intext")] : null;
       }
       return null;
     }
 
-    function replaceNodes(node: any) {
-      if (isSkippedElement(node)) return;
+    // Expand one text node into an array of nodes (plain text + link
+    // elements). Returns [node] unchanged when nothing was replaced.
+    function tokenizeTextNode(node: any): any[] {
+      const regex = makeTokenRe();
+      let m: RegExpExecArray | null;
+      const out: any[] = [];
+      let lastIndex = 0;
+      let didChange = false;
 
-      if (node.type === "text") {
-        const regex = new RegExp(citeRe.source, citeRe.flags);
-        let m: RegExpExecArray | null;
-        let result = "";
-        let lastIndex = 0;
-        let didCite = false;
+      const pushText = (value: string) => {
+        if (value.length > 0) out.push({ type: "text", value });
+      };
 
-        while ((m = regex.exec(node.value)) !== null) {
-          const html = renderCitation(m);
-          if (html === null) continue;
-          didCite = true;
-          result += escapeHtml(node.value.slice(lastIndex, m.index)) + html;
+      while ((m = regex.exec(node.value)) !== null) {
+        if (m[1] !== undefined) {
+          // \nocite directive — removed from the rendered output.
+          didChange = true;
+          pushText(node.value.slice(lastIndex, m.index));
           lastIndex = regex.lastIndex;
+          continue;
         }
-
-        if (didCite) {
-          result += escapeHtml(node.value.slice(lastIndex));
-          node.type = "raw";
-          node.value = result;
-          delete node.children;
-        }
+        const replacement = renderCitationNodes(m);
+        if (replacement === null) continue;
+        didChange = true;
+        pushText(node.value.slice(lastIndex, m.index));
+        out.push(...replacement);
+        lastIndex = regex.lastIndex;
       }
 
-      if (node.children) {
-        // Iterate forwards since we don't mutate the children array itself
-        for (const child of node.children) {
-          replaceNodes(child);
-        }
-      }
+      if (!didChange) return [node];
+      pushText(node.value.slice(lastIndex));
+      return out;
     }
-    if (numberAssignments.size > 0) {
-      replaceNodes(tree);
+
+    function replaceInChildren(node: any) {
+      if (isSkippedElement(node)) return;
+      if (!node.children) return;
+      const newChildren: any[] = [];
+      for (const child of node.children) {
+        if (child.type === "text") {
+          newChildren.push(...tokenizeTextNode(child));
+        } else {
+          replaceInChildren(child);
+          newChildren.push(child);
+        }
+      }
+      node.children = newChildren;
+    }
+    if (numberAssignments.size > 0 || sawNociteDirective) {
+      replaceInChildren(tree);
 
       // ── Append bibliography + highlight script ───────────────────────────
 
-      tree.children.push({
-        type: "raw",
-        value:
-          generateBibliography(numberAssignments, entries) + HIGHLIGHT_SCRIPT,
-      } as any);
+      if (numberAssignments.size > 0) {
+        const bibNode = buildBibliographyNode(numberAssignments, entries);
+        if (bibNode) {
+          tree.children.push(bibNode);
+          tree.children.push(buildHighlightScriptNode());
+        }
+      }
     }
 
     // Runs even without citations: escaped "@" sentinels must not leak.

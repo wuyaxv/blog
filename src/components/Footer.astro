@@ -7,7 +7,7 @@ const extraHtml = footer.extra?.trim() ? renderBio(footer.extra) : "";
 <footer class="site-footer">
   <div class="footer-line"></div>
   <div class="footer-inner">
-    <span class="footer-copy">&copy; {new Date().getFullYear()} <a href={footer.blog_url}>{footer.copyright_holder}</a> &mdash; <span data-i18n="allRightsReserved">All rights reserved</span></span>
+    <span class="footer-copy">&copy; {new Date().getFullYear()} <a href={footer.blog_url}>{footer.copyright_holder}</a>. <span data-i18n="allRightsReserved">All rights reserved</span></span>
     {extraHtml && <span class="footer-extra"><Fragment set:html={extraHtml} /></span>}
   </div>
 </footer>

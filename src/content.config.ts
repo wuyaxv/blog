@@ -21,6 +21,9 @@ const blog = defineCollection({
         })
       )
       .optional(),
+    // Citekeys listed here appear in the reference list without an in-text
+    // citation (web pages, blog posts, background reading, ...).
+    nocite: z.array(z.string()).optional(),
   }),
 });
 

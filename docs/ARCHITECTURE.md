@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-wuyaxv is a personal blog built with Astro 6, deployed on Vercel with Docker support. It serves MDX content, tracks visitor analytics in a Turso (libsql) database, and provides an admin dashboard with ECharts visualizations.
+wuyaxv is a personal blog built with Astro 7, deployed on Vercel with Docker support. It serves MDX content, tracks visitor analytics in a Turso (libsql) database, and provides an admin dashboard with ECharts visualizations.
 
 **Domain:** [https://wuyaxv.dev](https://wuyaxv.dev)
 
@@ -26,7 +26,7 @@ wuyaxv is a personal blog built with Astro 6, deployed on Vercel with Docker sup
 
 | Category | Technology | Purpose |
 |---|---|---|
-| Framework | Astro 6 | Static generation + SSR (hybrid) |
+| Framework | Astro 7 | Static generation + SSR (hybrid) |
 | Content | MDX (`@astrojs/mdx`) | Blog authoring with embedded components |
 | Database | Turso (`@libsql/client`) | Edge SQLite for visit analytics |
 | Charts | ECharts 6 | Client-side rendering in admin dashboard |
@@ -107,14 +107,16 @@ A strict CSP is delivered via `<meta http-equiv="Content-Security-Policy">` in `
 | Directive | Value | Purpose |
 |---|---|---|
 | `default-src` | `'self'` | All resources default to same-origin |
-| `script-src` | `'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net` | Theme/i18n flash prevention, ECharts, KaTeX |
-| `style-src` | `'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net` | Google Fonts, KaTeX CSS |
-| `font-src` | `'self' https://cdn.jsdelivr.net https://fonts.gstatic.com` | KaTeX fonts, Google Fonts |
+| `script-src` | `'self' 'unsafe-inline' 'unsafe-eval' https://registry.npmmirror.com` | Theme/i18n flash prevention, ECharts, KaTeX |
+| `style-src` | `'self' 'unsafe-inline' https://registry.npmmirror.com https://fonts.loli.net` | Web fonts, KaTeX CSS |
+| `font-src` | `'self' https://registry.npmmirror.com https://gstatic.loli.net` | KaTeX fonts, web fonts |
 | `img-src` | `'self' data: https:` | Allows remote images in blog content |
 | `connect-src` | `'self'` | API calls restricted to same origin |
 | `frame-ancestors` | `'none'` | Prevents clickjacking |
 | `base-uri` | `'self'` | Prevents base tag injection |
 | `form-action` | `'self'` | Prevents form action hijacking |
+
+External JavaScript (KaTeX core + auto-render, loaded from `registry.npmmirror.com`) additionally carries **Subresource Integrity (SRI)** hashes, so a compromised or mutated CDN response is rejected by the browser before execution.
 
 ### 3.4 Security Headers
 
@@ -134,7 +136,7 @@ HTTP security headers are configured in `vercel.json`:
 
 **Content Collection validation:** All blog posts pass through Zod schemas in `src/content.config.ts`. Every frontmatter field is typed and constrained. Invalid frontmatter → build failure.
 
-**Citation plugin:** `src/lib/citation.ts` escapes all BibTeX field values via `escapeHtml()` (ampersand, angle brackets, double quotes → entities). External URLs pass through `safeUrl()`, which returns `null` for non-HTTP/HTTPS protocols.
+**Citation plugin:** `src/lib/citation.ts` escapes all BibTeX field values via `escapeHtml()` (ampersand, angle brackets, double quotes → entities), including every URL written into an `href`. External URLs pass through `safeUrl()`, which returns `null` for non-HTTP/HTTPS protocols. Citekeys embedded in anchor `id`/`href` attributes are additionally run through `safeKeyId()`, which strips any character outside `[a-z0-9\-_:.]`, so a malformed bib key can never break out of the attribute context.
 
 **Visit tracking:** `/api/visit` validates request body fields and truncates User-Agent to 512 characters. IP addresses are SHA-256 hashed with `ENCRYPTION_KEY` as salt before storage. Geo-location is extracted server-side from Vercel edge headers, never from client data.
 
@@ -636,7 +638,7 @@ npm run build
 
 ### 概述
 
-构建时 Astro rehype 插件，将 Markdown 中的 `[@citekey]` 语法转换为 `(Author, Year)` 超链接，并在文章末尾生成编号参考文献列表。解析层基于 BibTeX 格式，支持 `@article`、`@book`、`@inproceedings`、`@misc` 四种条目类型。
+构建时 Astro rehype 插件，将 Markdown 中的 `[@citekey]` 语法转换为 `(Author, Year)` 超链接，并在文章末尾生成编号参考文献列表。解析层基于 BibTeX 格式，支持**标准 BibTeX 全部条目类型**（`@article`、`@book`、`@booklet`、`@conference`、`@inbook`、`@incollection`、`@inproceedings`、`@manual`、`@mastersthesis`、`@misc`、`@phdthesis`、`@proceedings`、`@techreport`、`@unpublished`）以及常用 BibLaTeX 扩展类型（`@online`/`@webpage`/`@www`、`@report`、`@thesis`、`@patent`）。网页/博客等免引用资料可通过 `\nocite{...}` 指令或 frontmatter `nocite` 字段直接列入文末。
 
 ### 三级级联引用查找 (Cascading Reference Lookup)
 
@@ -682,9 +684,11 @@ npm run build
 
 插件分两遍处理 HAST 树：
 
-1. **第一遍 (Collect)**：遍历所有 text node，用 `CITATION_RE` 正则匹配引用语法，收集 cited keys 并分配编号
-2. **第二遍 (Replace)**：再次遍历 text node，将匹配到的引用语法替换为 HTML 链接
-3. **追加**：在 HAST 树末尾插入 `<div id="refs">` 参考文献列表 + 高亮动画脚本
+1. **第一遍 (Collect)**：遍历所有 text node，用组合正则 `TOKEN_RE`（`\nocite{...}` 指令 + 引用语法）匹配，收集 cited/nocited keys 并按文档顺序分配编号；随后读取 `vfile.data.astro.frontmatter.nocite`（frontmatter 中的免引用列表，MDX 唯一可用方式），追加编号
+2. **第二遍 (Replace)**：再次遍历，把含引用的 text node 展开为节点序列（纯文本节点 + `<a class="citation-link">` 元素节点）；`\nocite{...}` 指令直接删除
+3. **追加**：在 HAST 树末尾插入 `<div id="refs">` 参考文献元素树 + 高亮动画 `<script>` 元素
+
+> **MDX 兼容性（重要）**：替换产物全部是真实的 hast element/text 节点，**绝不产生 `raw` 节点**——MDX 的 recma 编译器遇到 `raw` 节点会抛出 `Cannot handle unknown node 'raw'` 导致构建失败（早期版本在此存在缺陷，含引用的 `.mdx` 文章无法构建，已通过 mock 覆盖测试发现并修复）。参考文献条目由 `formatBibEntryParts()` 生成统一的部件数组（BibPart），再分别序列化为 HTML 字符串（`processCitations` 字符串 API）或 hast 节点（rehype 插件），两条渲染路径共享同一数据源。
 
 ### 支持的引用语法
 
@@ -694,29 +698,31 @@ npm run build
 | `@key` | `@smith2020` | `Smith (2020)` 带链接 |
 | `[-@key]` | `[-@smith2020]` | `(2020)` 仅年份 |
 | `[@k1; @k2]` | `[@smith2020; doe2019]` | `(Smith, 2020; Doe, 2019)` |
+| `\nocite{k1, k2}` | `\nocite{web1, web2}` | 不渲染；条目列入文末（仅 `.md`） |
+| frontmatter | `nocite: [web1]` | 条目列入文末（`.md`/`.mdx` 通用） |
 
 ### BibTeX 解析
 
-`parseBibtex(content)` 基于正则表达式实现：
+`parseBibtex(content)` 的条目切分基于正则（`ENTRY_RE`），字段解析则由 `parseBibFields()` 扫描器完成：
 
 - `ENTRY_RE`: 匹配 `@type{key, ...}` 条目
-- `FIELD_RE`: 匹配 `field = "value"` 或 `field = {value}` 字段
+- `parseBibFields()`: 逐字符扫描字段赋值，支持**任意深度嵌套花括号**（`title = {{MapReduce}: Simplified ...}`）、引号值（`title = "..."`）和裸值（`year = 1978`）；旧版扁平正则无法处理嵌套花括号导致标题截断的问题已修复
 - 支持 `%` 行注释过滤
-- 支持字段：`author`、`title`、`journal`、`booktitle`、`volume`、`number`、`pages`、`year`、`publisher`、`edition`、`url`
-- 所有键值自动 `.toLowerCase()` 以实现大小写不敏感匹配
+- 支持字段：`author`、`title`、`journal`（别名 `journaltitle`）、`booktitle`、`volume`、`number`、`pages`、`year`、`date`（BibLaTeX，自动提取年份）、`publisher`、`edition`、`url`、`doi`、`editor`、`school`、`institution`、`organization`、`howpublished`、`note`、`urldate`、`series`、`address`、`month`
+- 所有键值自动 `.toLowerCase()` 以实现大小写不敏感匹配；字段值统一剥离保护性花括号并折叠空白
 
 ### 核心函数
 
-所有函数位于 `src/lib/citation.ts`（474 行，49 个测试用例在 `src/lib/citation.test.ts`）：
+所有函数位于 `src/lib/citation.ts`（1062 行，99 个测试用例在 `src/lib/citation.test.ts`）：
 
 | 函数 | 签名 | 说明 |
 |---|---|---|
-| `parseBibtex` | `(content: string) => Map<string, BibEntry>` | 正则解析 BibTeX 文本 |
+| `parseBibtex` | `(content: string) => Map<string, BibEntry>` | 解析 BibTeX 文本（扫描器字段解析） |
 | `resolveBibPath` | `(slug: string \| null) => string \| null` | slug → 文件路径，防遍历 |
 | `loadBibFile` | `(path: string) => Map<string, BibEntry> \| null` | 静默读取 BibTeX 文件 |
 | `loadCascadedEntries` | `(slug?: string \| null) => Map<string, BibEntry>` | 三级级联合并 |
-| `processCitations` | `(markdown: string, options?: { postSlug?: string }) => string` | 独立 Markdown 引用处理器 |
-| `rehypeCitationPlugin` | `() => (tree: any, vfile: any) => void` | Rehype 插件，集成 vfile.path |
+| `processCitations` | `(markdown: string, options?: { postSlug?: string; nocite?: string[] }) => string` | 独立 Markdown 引用处理器 |
+| `rehypeCitationPlugin` | `() => (tree: any, vfile: any) => void` | Rehype 插件，集成 vfile.path 与 frontmatter nocite |
 | `generateBibliography` | `(cited: Map<string, number>, entries: Map<string, BibEntry>) => string` | 生成编号参考文献 HTML |
 
 ---

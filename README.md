@@ -1,6 +1,6 @@
 # wuyaxv
 
-Personal blog — Astro 6 + MDX + Turso + ECharts.
+Personal blog — Astro 7 + MDX + Turso + ECharts.
 
 ## Features
 
@@ -19,7 +19,7 @@ Personal blog — Astro 6 + MDX + Turso + ECharts.
 
 | Layer | Technology |
 |---|---|
-| Framework | Astro 6 |
+| Framework | Astro 7 |
 | Content | MDX + Content Collections (Content Layer API) |
 | Database | Turso (libsql) |
 | Charts | ECharts 6 |

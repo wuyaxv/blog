@@ -258,7 +258,14 @@ main { flex: 1; }
   transition: color 0.2s ease;
 }
 .toc-list a:hover { color: var(--accent); }
+/* Progressive indentation per heading level: h1/h2 flush left, each deeper
+   level indents one more step so h4+ no longer align with h2. */
+.toc-depth-1,
+.toc-depth-2 { padding-left: 0; }
 .toc-depth-3 { padding-left: 0.75rem; }
+.toc-depth-4 { padding-left: 1.5rem; }
+.toc-depth-5 { padding-left: 2.25rem; }
+.toc-depth-6 { padding-left: 3rem; }
 
 .post-content { min-width: 0; }
 
@@ -420,7 +427,7 @@ pre,
 pre.astro-code {
   background: var(--code-bg);
   padding: 0.75rem 1rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.55;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -465,11 +472,14 @@ pre::-webkit-scrollbar-thumb,
   border-radius: 2px;
 }
 
-code { font-family: "Source Code Pro", "Monaco", "Consolas", monospace; font-size: 0.8125rem; }
+/* Inline code is sized to sit naturally next to 16px body text (15px);
+   block code follows `pre` (14px) for denser listing. */
+code { font-family: "Source Code Pro", "Monaco", "Consolas", monospace; font-size: 0.9375rem; }
+pre code { font-size: inherit; }
 :not(pre) > code {
   background: transparent;
   padding: 0.05rem 0;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   color: var(--text-tertiary);
 }
 

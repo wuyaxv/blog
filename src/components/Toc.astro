@@ -11,11 +11,16 @@ const { items } = Astro.props;
 <aside class="toc">
   <div class="toc-title" data-i18n="toc">Contents</div>
   <ul class="toc-list">
-    {items.map((item: TocItem) => (
-      <li class={item.depth === 3 ? "toc-depth-3" : ""}>
-        <a href={`#${item.id}`}>{item.text}</a>
-      </li>
-    ))}
+    {items.map((item: TocItem) => {
+      // Clamp to a sane heading range so every level gets a stable,
+      // progressively indented toc-depth-N class (N = 1..6).
+      const depth = Math.min(Math.max(Math.round(item.depth) || 2, 1), 6);
+      return (
+        <li class={`toc-depth-${depth}`}>
+          <a href={`#${item.id}`}>{item.text}</a>
+        </li>
+      );
+    })}
   </ul>
 </aside>
 
