@@ -11,6 +11,7 @@ import { rehypeCitationPlugin, remarkEscapedAtPlugin } from "./src/lib/citation"
 import { remarkGallery } from "./src/lib/figure";
 import { remarkMermaid } from "./src/lib/mermaid";
 import { rehypeHeadingLinks } from "./src/lib/heading";
+import { rehypeTableScroll } from "./src/lib/table";
 import { remarkPostImages } from "./src/lib/post-image";
 
 // BUILD_MODE: "static" (default, Vercel-optimized) or "ssr" (self-hosted via Node.js)
@@ -30,7 +31,7 @@ export default defineConfig({
       theme: "css-variables",
     },
     remarkPlugins: [remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery, remarkPostImages],
-    rehypePlugins: [rehypeCitationPlugin, rehypeHeadingLinks],
+    rehypePlugins: [rehypeCitationPlugin, rehypeHeadingLinks, rehypeTableScroll],
   },
   // Keep Astro 6 whitespace handling (HTML-aware compression) instead of
   // the Astro 7 JSX-style default, which can drop spaces between inline
@@ -42,7 +43,7 @@ export default defineConfig({
   integrations: [
     mdx({
       remarkPlugins: [remarkMath, remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery, remarkPostImages],
-      rehypePlugins: [rehypeKatex, rehypeCitationPlugin, rehypeHeadingLinks],
+      rehypePlugins: [rehypeKatex, rehypeCitationPlugin, rehypeHeadingLinks, rehypeTableScroll],
     }),
     sitemap(),
   ],

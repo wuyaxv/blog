@@ -467,12 +467,14 @@ pre.astro-code {
 }
 
 pre::-webkit-scrollbar,
-.katex-display::-webkit-scrollbar {
+.katex-display::-webkit-scrollbar,
+.table-scroll::-webkit-scrollbar {
   height: 4px;
 }
 
 pre::-webkit-scrollbar-thumb,
-.katex-display::-webkit-scrollbar-thumb {
+.katex-display::-webkit-scrollbar-thumb,
+.table-scroll::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 2px;
 }
@@ -496,6 +498,12 @@ pre code { font-size: inherit; }
 .syn-built { color: var(--syn-built); }
 
 table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.8125rem; }
+/* Markdown tables are wrapped in .table-scroll (see src/lib/table.ts) so a
+   table wider than the text column scrolls horizontally instead of being
+   clipped by the page. The vertical margin moves from the table to the
+   wrapper; the scrollbar styling is shared with `pre` above. */
+.table-scroll { overflow-x: auto; margin: 1rem 0; }
+.table-scroll > table { margin: 0; }
 th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); }
 /* Markdown column markers (|:--- / |:---:| / ---:|) render as `align`
    attributes; a blanket `text-align` on th/td would override them, so the
