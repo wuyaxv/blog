@@ -66,6 +66,7 @@
 | `@citekey` | 文内引用（带作者名） | `Author (Year)` |
 | `[-@citekey]` | 仅显示年份 | `(Year)` |
 | `[@key1; @key2]` | 多篇引用 | `(Author1, Year1; Author2, Year2)` |
+| `\nocite{key1, key2}` | 免引用列入文末（不在正文产生引用标记） | 指令本身不渲染 |
 | `\@` | 转义：字面量 `@`，不触发引用 | `@` |
 
 ### 转义字面量 `@`
@@ -132,6 +133,44 @@ Lamport 的经典论文 [-@lamport1978time] 奠定了分布式系统理论基础
 
 ---
 
+### 免引用列出文献（`\nocite`）
+
+对于**网页、博客文章、背景阅读材料**等不希望（或不方便）在正文中插入 `[@tag]` 引用标记的参考文献，使用 BibTeX 经典的 `\nocite` 指令将它们直接列入文末参考文献列表：
+
+```mdx
+正文内容照常书写，不产生任何引用标记。
+
+\nocite{weng2023prompt, some-blog-post}
+```
+
+规则：
+
+- `\nocite{...}` 指令本身**不会在正文中渲染任何内容**，只在文末追加对应的参考文献条目
+- 多个 citekey 用**逗号或分号**分隔，可带可不带 `@` 前缀：`\nocite{k1, k2; @k3}` 均可
+- 编号与正文引用**共享同一序列**：按指令在文档中出现的位置依次编号（建议放在文章末尾，这样网页类文献排在已引用文献之后）
+- 未被引用的 nocite 条目也会获得 `[n]` 编号，与引用条目混排在同一个参考文献列表中
+- 代码块/行内代码中的 `\nocite{...}` 不会被解析（可用于展示该语法本身）
+
+#### MDX 文章：使用 frontmatter `nocite`
+
+`.mdx` 文件中 `{...}` 会被解析为 JavaScript 表达式，因此 `\nocite{...}` 指令**仅适用于 `.md` 文件**。MDX 文章请改用 frontmatter 字段（`.md` 文件同样可用）：
+
+```yaml
+---
+title: "我的文章"
+# ...其他字段...
+nocite:
+  - weng2023prompt
+  - some-blog-post
+---
+```
+
+frontmatter 中的 nocite 条目在**所有正文引用之后**按列表顺序编号。两种方式可以混用，重复条目自动去重。
+
+配合 `@online` 条目类型（见[支持条目类型](#支持条目类型)），即可方便地在文末列出"本文参考的网页/博客"而无需在正文中做任何标记。
+
+---
+
 ## 3. 交互功能
 
 ### 点击跳转
@@ -174,10 +213,27 @@ Lamport 的经典论文 [-@lamport1978time] 奠定了分布式系统理论基础
 
 ### 支持条目类型
 
-- `@article` — 期刊文章
-- `@book` — 书籍
-- `@inproceedings` — 会议论文
-- `@misc` — 其他
+覆盖标准 BibTeX 全部条目类型及常用 BibLaTeX 扩展类型：
+
+| 类型 | 说明 | 特有字段 |
+|---|---|---|
+| `@article` | 期刊文章 | `journal`, `volume`, `number`, `pages` |
+| `@book` | 书籍 | `publisher`, `edition`, `series` |
+| `@inbook` / `@incollection` | 书中章节 | `booktitle`, `editor`, `pages`, `publisher` |
+| `@inproceedings` / `@conference` | 会议论文 | `booktitle`, `pages`, `publisher`/`organization` |
+| `@proceedings` | 会议论文集 | `publisher`/`organization` |
+| `@phdthesis` | 博士论文 | `school`（渲染 `[Doctoral dissertation]`） |
+| `@mastersthesis` | 硕士论文 | `school`（渲染 `[Master's thesis]`） |
+| `@thesis` | 通用学位论文 | `school`, `note`（note 作为类型标注） |
+| `@techreport` / `@report` | 技术报告 | `institution`, `number`（渲染 `Report No.`） |
+| `@manual` | 手册 | `organization`, `edition` |
+| `@booklet` | 小册子 | `howpublished` |
+| `@unpublished` | 未出版手稿 | `note` |
+| `@patent` | 专利 | `number` |
+| `@online` / `@webpage` / `@www` | 网页/博客文章 | `url`, `organization`（站点名）, `urldate`（访问日期） |
+| `@misc` | 其他/兜底 | 按 `journal`→`booktitle`→`publisher`→`howpublished`→`note` 启发式渲染 |
+
+未知类型按 `@misc` 的启发式规则处理。所有类型的 `url` 字段都会让标题变为可点击链接，`doi` 字段会在条目末尾追加 `https://doi.org/...` 链接。
 
 ### citekey 命名建议
 
@@ -248,21 +304,96 @@ git push
 }
 ```
 
+### 网页 / 博客文章 (`@online`)
+
+网页和博客文章使用 `@online` 类型，`organization` 填写站点名称，`urldate` 填写访问日期：
+
+```bibtex
+@online{weng2023prompt,
+  title        = {Prompt Engineering Guide},
+  author       = {Weng, Lilian},
+  organization = {Lil'Log},
+  year         = {2023},
+  url          = {https://lilianweng.github.io/posts/2023-03-15-prompt-engineering/},
+  urldate      = {2026-10-19}
+}
+```
+
+渲染为：
+
+> [2] Weng, Lilian (2023). *Prompt Engineering Guide*. *Lil'Log*. Retrieved 2026-10-19.
+
+（标题为可点击链接，指向 `url`。）配合 `\nocite{weng2023prompt}` 或 frontmatter `nocite`，无需正文引用即可列入文末。
+
+### 学位论文 (`@phdthesis` / `@mastersthesis`)
+
+```bibtex
+@phdthesis{shannon1938symbolic,
+  title  = {A Symbolic Analysis of Relay and Switching Circuits},
+  author = {Shannon, Claude E.},
+  school = {Massachusetts Institute of Technology},
+  year   = {1938}
+}
+```
+
+渲染为：
+
+> [3] Shannon, Claude E. (1938). *A Symbolic Analysis of Relay and Switching Circuits*. [Doctoral dissertation]. Massachusetts Institute of Technology.
+
+### 技术报告 (`@techreport`)
+
+```bibtex
+@techreport{cormen2009tr,
+  title       = {Introduction to Algorithms: Notes},
+  author      = {Cormen, Thomas H.},
+  institution = {MIT Press},
+  number      = {TR-2009-01},
+  year        = {2009}
+}
+```
+
+### 书中章节 (`@incollection`)
+
+```bibtex
+@incollection{knuth1998chapter,
+  title     = {Fundamental Algorithms},
+  author    = {Knuth, Donald E.},
+  editor    = {Knuth, Donald E.},
+  booktitle = {The Art of Computer Programming},
+  volume    = {1},
+  pages     = {10--119},
+  publisher = {Addison-Wesley},
+  year      = {1998}
+}
+```
+
 ### 字段说明
 
 | 字段 | 说明 | 必需 |
 |---|---|---|
-| `author` | 作者，格式 `LastName, FirstName`，多作者用 `and` 分隔 | 是 |
-| `title` | 标题 | 是 |
-| `year` | 年份 | 是 |
-| `journal` | 期刊名（`@article`） | 期刊 |
-| `booktitle` | 会议/书名（`@inproceedings`） | 会议 |
-| `publisher` | 出版社（`@book`） | 书籍 |
+| `author` | 作者，格式 `LastName, FirstName`，多作者用 `and` 分隔 | 是* |
+| `title` | 标题（支持 `{{...}}` 嵌套花括号保护大小写） | 是 |
+| `year` | 年份；也可用 BibLaTeX 的 `date`（自动提取年份） | 是 |
+| `journal` | 期刊名（`@article`，别名 `journaltitle`） | 期刊 |
+| `booktitle` | 会议/书名（`@inproceedings`、`@incollection`） | 会议/章节 |
+| `publisher` | 出版社 | 书籍 |
 | `volume` | 卷号 | 否 |
-| `number` | 期号 | 否 |
+| `number` | 期号；`@techreport`/`@patent` 中作为编号 | 否 |
 | `pages` | 页码 | 否 |
 | `edition` | 版次 | 否 |
-| `url` | 论文原文链接 | 否 |
+| `editor` | 编者（`@incollection` 等） | 否 |
+| `school` | 学位授予机构（`@*thesis`） | 学位论文 |
+| `institution` | 机构（`@techreport`） | 技术报告 |
+| `organization` | 组织/站点名（`@manual`、`@online`） | 否 |
+| `howpublished` | 出版方式（`@booklet`、`@misc`） | 否 |
+| `note` | 附注 | 否 |
+| `series` | 丛书名（`@book`） | 否 |
+| `address` | 地址 | 否 |
+| `url` | 原文链接（仅 http/https 渲染为链接） | 否 |
+| `doi` | DOI（自动渲染为 `https://doi.org/...` 链接） | 否 |
+| `urldate` | 网页访问日期（`@online`，渲染 `Retrieved ...`） | 网页建议 |
+
+\* 无作者的条目（如机构网页）可省略 `author`，年份前的作者段会自动省略；缺少年份时显示 `n.d.`。
 
 当 `url` 字段存在时，参考文献列表中的标题会自动渲染为可点击的超链接（新标签页打开）。
 
@@ -297,15 +428,36 @@ git push
 
 ### Q: 如何添加论文的外部链接？
 
-在 BibTeX 条目中添加 `url` 字段即可，参考文献标题会自动变为可点击的超链接。
+在 BibTeX 条目中添加 `url` 字段即可，参考文献标题会自动变为可点击的超链接。有 DOI 时也可以直接填写 `doi` 字段（如 `doi = {10.1145/359545.359563}`），条目末尾会自动追加 `https://doi.org/...` 链接。
+
+### Q: 如何列出网页、博客等不需要正文引用的参考资料？
+
+两种方式（详见[免引用列出文献](#免引用列出文献nocite)）：
+
+1. 在 `.md` 正文任意位置写 `\nocite{citekey}`（多个用逗号分隔）——指令不渲染，条目出现在文末
+2. 在任何文章的 frontmatter 中写 `nocite: [citekey1, citekey2]`——MDX 文章必须用这种
+
+网页类文献建议使用 `@online` 条目类型，可填写 `organization`（站点名）、`url`、`urldate`（访问日期）。
+
+### Q: 支持哪些 BibTeX 条目类型？
+
+标准 BibTeX 的全部类型（`@article`、`@book`、`@booklet`、`@conference`、`@inbook`、`@incollection`、`@inproceedings`、`@manual`、`@mastersthesis`、`@misc`、`@phdthesis`、`@proceedings`、`@techreport`、`@unpublished`）以及常用 BibLaTeX 扩展类型（`@online`、`@webpage`、`@www`、`@report`、`@thesis`、`@patent`）。未知类型按 `@misc` 的启发式规则渲染。详见[支持条目类型](#支持条目类型)。
 
 ### Q: 中文文章能否使用？
 
 完全支持。BibTeX 条目的 `author`、`title` 等字段可以使用中文。
 
+### Q: 为什么 `@citekey` 文内引用有时不生效？
+
+文内引用语法 `@citekey` 要求 `@` 前面是**行首或空白字符**（空格、换行）。如果 `@` 紧跟在中文标点（如 `。`、`，`）之后，不会被解析为引用。解决方法：让引用位于句首/行首，或在标点后加一个空格。`[@citekey]` 括号引用无此限制。
+
+### Q: `.mdx` 文件中使用引用有什么限制？
+
+`.mdx` 中 `{...}` 会被解析为 JavaScript 表达式，因此**行内 `\nocite{...}` 指令不可用于 `.mdx`**（会导致构建错误），请改用 frontmatter `nocite` 字段。`[@citekey]`、`@citekey`、`[-@citekey]` 等常规引用语法在 `.md` 和 `.mdx` 中均可正常使用。数学公式（KaTeX）目前仅在 `.mdx` 管线中启用。
+
 ### Q: 可以自定义引用格式吗？
 
-可以修改 `src/lib/citation.ts` 中的 `formatCitationLink` 和 `formatBibEntry` 函数。
+可以修改 `src/lib/citation.ts` 中的 `formatCitationHtml` 和 `formatBibEntry` 函数。
 
 ### Q: 点击引用没有高亮效果？
 

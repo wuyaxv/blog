@@ -3,6 +3,7 @@ export function renderBio(text: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
     .replace(
       /\[([^\]]+)\]\((\S+?)\)/g,
       (_full: string, linkText: string, url: string) => {

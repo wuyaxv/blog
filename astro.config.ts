@@ -1,4 +1,5 @@
 import { defineConfig } from "astro/config";
+import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import vercel from "@astrojs/vercel";
@@ -20,15 +21,23 @@ export default defineConfig({
   site: "https://wuyaxv.dev",
   output: isSSR ? "server" : "static",
   adapter: isSSR ? node({ mode: "standalone" }) : vercel(),
-  vite: {
-    envPrefix: ["PUBLIC_"],
-  },
+  // Astro 7 defaults to the Sätteri markdown pipeline; this site depends on
+  // remark/rehype plugins (citations, KaTeX, gallery, ...), so keep the
+  // unified() pipeline (requires @astrojs/markdown-remark).
   markdown: {
+    processor: unified(),
     shikiConfig: {
       theme: "css-variables",
     },
     remarkPlugins: [remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery, remarkPostImages],
     rehypePlugins: [rehypeCitationPlugin, rehypeHeadingLinks],
+  },
+  // Keep Astro 6 whitespace handling (HTML-aware compression) instead of
+  // the Astro 7 JSX-style default, which can drop spaces between inline
+  // elements.
+  compressHTML: true,
+  vite: {
+    envPrefix: ["PUBLIC_"],
   },
   integrations: [
     mdx({

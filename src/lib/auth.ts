@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { checkRateLimit } from "./ratelimit";
 
 const ADMIN_PASSWORD = import.meta.env.ADMIN_PASSWORD;
@@ -19,7 +19,9 @@ export function verifyRequest(request: Request): boolean {
 
   const token = authHeader.slice(7);
   if (token.length !== ADMIN_HASH.length) return false;
-  return token === ADMIN_HASH;
+  // Constant-time comparison: a bearer token must never leak its prefix
+  // through comparison timing.
+  return timingSafeEqual(Buffer.from(token), Buffer.from(ADMIN_HASH));
 }
 
 export function isAuthConfigured(): boolean {

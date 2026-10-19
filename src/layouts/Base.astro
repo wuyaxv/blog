@@ -82,11 +82,14 @@ const ogImageURL = new URL(ogImage, Astro.site);
   <body>
     <slot />
     {trackingEnabled && <VisitTracker />}
-    <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js" crossorigin="anonymous">
+    <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"
+      integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg"
+      crossorigin="anonymous">
     </script>
     <script
       defer
       src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"
+      integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk"
       crossorigin="anonymous"
       onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"
     >
