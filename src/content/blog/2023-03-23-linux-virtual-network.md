@@ -1,8 +1,8 @@
 ---
-title: "Linux 网络虚拟化"
+title: "杂谈：Linux 网络虚拟化"
 date: 2023-03-23
 tag: "tech"
-excerpt: "网桥、虚拟网卡和VLAN"
+excerpt: "网桥、虚拟网卡和 VLAN"
 lang: zh
 showToc: true
 status: publish
