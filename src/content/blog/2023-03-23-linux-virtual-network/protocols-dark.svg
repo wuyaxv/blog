@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="580" viewBox="0 0 920 580" font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, Helvetica Neue, Arial, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E6E6E6"/></marker></defs>
+<text x="255" y="22" text-anchor="middle" font-size="15" fill="#E6E6E6">源机器</text>
+<text x="595" y="22" text-anchor="middle" font-size="15" fill="#E6E6E6">目标机器</text>
+<text x="745" y="22" text-anchor="middle" font-size="14" fill="#E6E6E6">OSI模型</text>
+<text x="856" y="22" text-anchor="middle" font-size="14" fill="#E6E6E6">TCP/IP模型</text>
+<line x1="40" y1="232" x2="900" y2="232" stroke="#8A8A8A" stroke-width="1" stroke-dasharray="7 5"/>
+<line x1="40" y1="310" x2="900" y2="310" stroke="#8A8A8A" stroke-width="1" stroke-dasharray="7 5"/>
+<line x1="40" y1="378" x2="900" y2="378" stroke="#8A8A8A" stroke-width="1" stroke-dasharray="7 5"/>
+<line x1="40" y1="500" x2="900" y2="500" stroke="#8A8A8A" stroke-width="1" stroke-dasharray="7 5"/>
+<rect x="196.0" y="48" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="255" y="70.04" text-anchor="middle" font-size="14" fill="#E6E6E6">发送端</text>
+<rect x="196.0" y="118" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="255" y="140.04" text-anchor="middle" font-size="14" fill="#E6E6E6">File</text>
+<rect x="196.0" y="188" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="255" y="210.04" text-anchor="middle" font-size="14" fill="#E6E6E6">Sockets</text>
+<rect x="148.0" y="262" width="78" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="187" y="284.04" text-anchor="middle" font-size="14" fill="#E6E6E6">TCP</text>
+<rect x="284.0" y="262" width="78" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="323" y="284.04" text-anchor="middle" font-size="14" fill="#E6E6E6">UDP</text>
+<rect x="196.0" y="336" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="255" y="358.04" text-anchor="middle" font-size="14" fill="#E6E6E6">IP</text>
+<rect x="196.0" y="404" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="255" y="426.04" text-anchor="middle" font-size="14" fill="#E6E6E6">Device</text>
+<rect x="196.0" y="468" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="255" y="490.04" text-anchor="middle" font-size="14" fill="#E6E6E6">Driver</text>
+<rect x="196.0" y="524" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="255" y="546.04" text-anchor="middle" font-size="14" fill="#E6E6E6">网络设备</text>
+<line x1="255" y1="82" x2="255" y2="114" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="255" y1="152" x2="255" y2="184" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="245" y1="222" x2="187" y2="258" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="265" y1="222" x2="323" y2="258" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="187" y1="296" x2="245" y2="332" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="323" y1="296" x2="265" y2="332" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="255" y1="370" x2="255" y2="400" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="255" y1="438" x2="255" y2="464" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="255" y1="502" x2="255" y2="520" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="536.0" y="48" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="595" y="70.04" text-anchor="middle" font-size="14" fill="#E6E6E6">接收端</text>
+<rect x="536.0" y="118" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="595" y="140.04" text-anchor="middle" font-size="14" fill="#E6E6E6">File</text>
+<rect x="536.0" y="188" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="595" y="210.04" text-anchor="middle" font-size="14" fill="#E6E6E6">Sockets</text>
+<rect x="488.0" y="262" width="78" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="527" y="284.04" text-anchor="middle" font-size="14" fill="#E6E6E6">TCP</text>
+<rect x="624.0" y="262" width="78" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="663" y="284.04" text-anchor="middle" font-size="14" fill="#E6E6E6">UDP</text>
+<rect x="536.0" y="336" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="595" y="358.04" text-anchor="middle" font-size="14" fill="#E6E6E6">IP</text>
+<rect x="536.0" y="404" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="595" y="426.04" text-anchor="middle" font-size="14" fill="#E6E6E6">Device</text>
+<rect x="536.0" y="468" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="595" y="490.04" text-anchor="middle" font-size="14" fill="#E6E6E6">Driver</text>
+<rect x="536.0" y="524" width="118" height="34" fill="none" stroke="#E6E6E6" stroke-width="1.5"/>
+<text x="595" y="546.04" text-anchor="middle" font-size="14" fill="#E6E6E6">网络设备</text>
+<line x1="595" y1="118" x2="595" y2="86" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="595" y1="188" x2="595" y2="156" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="527" y1="258" x2="585" y2="226" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="663" y1="258" x2="605" y2="226" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="585" y1="332" x2="527" y2="300" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="605" y1="332" x2="663" y2="300" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="595" y1="404" x2="595" y2="374" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="595" y1="468" x2="595" y2="442" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="595" y1="524" x2="595" y2="506" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="316.0" y1="541.0" x2="532.0" y2="541.0" stroke="#E6E6E6" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M 82 44 Q 72 44 72 95.2 L 72 154.07999999999998 Q 72 172.0 65.0 172.0 Q 72 172.0 72 189.92000000000002 L 72 248.8 Q 72 300 82 300" fill="none" stroke="#8A8A8A" stroke-width="1.5"/>
+<text x="50" y="172.0" text-anchor="middle" font-size="13" fill="#E6E6E6" transform="rotate(-90 50 172.0)">User Space</text>
+<text x="28" y="172.0" text-anchor="middle" font-size="14" fill="#B0B0B0" transform="rotate(-90 28 172.0)">用户空间</text>
+<path d="M 82 332 Q 72 332 72 378.0 L 72 430.9 Q 72 447.0 65.0 447.0 Q 72 447.0 72 463.1 L 72 516.0 Q 72 562 82 562" fill="none" stroke="#8A8A8A" stroke-width="1.5"/>
+<text x="50" y="447.0" text-anchor="middle" font-size="13" fill="#E6E6E6" transform="rotate(-90 50 447.0)">Kernel Space</text>
+<text x="28" y="447.0" text-anchor="middle" font-size="14" fill="#B0B0B0" transform="rotate(-90 28 447.0)">内核空间</text>
+<text x="745" y="78" text-anchor="middle" font-size="13" fill="#B0B0B0">应用层</text>
+<text x="745" y="103" text-anchor="middle" font-size="13" fill="#B0B0B0">表示层</text>
+<text x="745" y="128" text-anchor="middle" font-size="13" fill="#B0B0B0">会话层</text>
+<text x="745" y="284.0" text-anchor="middle" font-size="13" fill="#B0B0B0">传输层</text>
+<text x="745" y="358.0" text-anchor="middle" font-size="13" fill="#B0B0B0">网络层</text>
+<text x="745" y="457.0" text-anchor="middle" font-size="13" fill="#B0B0B0">数据链路层</text>
+<text x="745" y="546.0" text-anchor="middle" font-size="13" fill="#B0B0B0">物理层</text>
+<text x="850" y="103" text-anchor="middle" font-size="13" fill="#B0B0B0">应用层</text>
+<text x="850" y="284.0" text-anchor="middle" font-size="13" fill="#B0B0B0">传输层</text>
+<text x="850" y="358.0" text-anchor="middle" font-size="13" fill="#B0B0B0">网络层</text>
+<text x="856" y="485.0" text-anchor="middle" font-size="13" fill="#B0B0B0">网络访问层</text>
+<path d="M 886 400 Q 896 400 896 432.4 L 896 469.66 Q 896 481.0 903.0 481.0 Q 896 481.0 896 492.34 L 896 529.6 Q 896 562 886 562" fill="none" stroke="#8A8A8A" stroke-width="1.5"/>
+</svg>
