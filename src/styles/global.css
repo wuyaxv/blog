@@ -9,6 +9,9 @@
   --border:         #e5e2dc;
   --code-bg:        #eae7e1;
   --code-text:      #3d3a36;
+  /* Inline code sits between secondary and tertiary: muted next to body
+     text but still WCAG AA (≈5:1) at 15px. --text-tertiary is only 3.2:1. */
+  --code-inline:    #6b675f;
   --link-color:     #4f4d4a;
 
   /* Shiki css-variables theme — minimal 3-color palette */
@@ -52,6 +55,8 @@
   --border:         #2a2a27;
   --code-bg:        #252420;
   --code-text:      #c8c5c0;
+  /* Dark counterpart of --code-inline (≈5.8:1 on --bg; tertiary is 3.1:1). */
+  --code-inline:    #99958f;
   --link-color:     #f0edeb;
 
   --astro-code-foreground: var(--text);
@@ -480,7 +485,7 @@ pre code { font-size: inherit; }
   background: transparent;
   padding: 0.05rem 0;
   font-size: 0.9375rem;
-  color: var(--text-tertiary);
+  color: var(--code-inline);
 }
 
 .syn-kw  { color: var(--syn-kw); }
@@ -491,7 +496,13 @@ pre code { font-size: inherit; }
 .syn-built { color: var(--syn-built); }
 
 table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.8125rem; }
-th, td { padding: 0.4rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
+th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); }
+/* Markdown column markers (|:--- / |:---:| / ---:|) render as `align`
+   attributes; a blanket `text-align` on th/td would override them, so the
+   default left alignment only applies to cells without an align attribute. */
+th:not([align]), td:not([align]) { text-align: left; }
+th[align="center"], td[align="center"] { text-align: center; }
+th[align="right"], td[align="right"] { text-align: right; }
 th { font-weight: 500; color: var(--text-secondary); }
 
 blockquote {
