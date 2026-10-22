@@ -1,42 +1,228 @@
 ---
-title: "杂谈：图像对抗攻击"
+title: "杂谈：对抗攻击"
 date: 2026-04-21
 tag: "tech"
-excerpt: "一些经典的对抗攻击算法实现的整理"
+excerpt: "一些针对机器学习模型对抗攻击算法的研究和复现"
 lang: zh
-showToc: False
+showToc: True
 status: publish
 ---
 
-对抗攻击（Adversarial Attacks）是指通过对模型的输入施加扰动或者变换，来让模型产生错误行为的一种攻击方法。例如，早期的对抗攻击主要针对图像分类模型，攻击者可以通过对输入图像的像素施加微小扰动，即可让模型分类失败，这种扰动通常非常微小以至于肉眼几乎无法察觉。例如，FGSM 便是基于这一思想，它也是最初的一批针对图像模型进行对抗攻击的算法 [@goodfellow2015explainingharnessingadversarialexamples]。而随着 LLM 的发展，一些针对 LLM 的对抗攻击算法也相继涌现，通过对输入文本施加扰动，攻击者可以让模型生成一些错误甚至是有害的输出。主流的一些针对白盒语言模型的攻击方案主要基于梯度搜索生成对抗攻击，比如 GCG [@zou2023universaltransferableadversarialattacks] 是一种经典的基于梯度搜索的白盒攻击，其通过梯度优化构造一段能够引导模型产生错误输出的对抗后缀，附加到输入 Prompt 进行攻击。这一工作具有里程碑意义，后续衍生出大量变体，其中一部分也被沿用到针对 VLM 和 VLA 模型的攻击中。
+对抗攻击（Adversarial Attacks）是指通过对模型的输入施加扰动或者变换，来让模型产生错误行为的一种攻击方法。早期的对抗攻击主要针对图像分类模型，攻击者通过对输入图像的像素施加微小扰动，即可让模型分类失败。这种扰动通常非常微小以至于肉眼几乎无法察觉，攻击者要做的就是通过解决约束优化问题来求解出施加扰动的方式以让损失函数最大化，进而让模型行为偏离基线水平。不过围绕这一问题不同求解策略催生了不同的攻击手段，FGSM [@goodfellow2015explainingharnessingadversarialexamples]  是早期的将问题线性化后一步解出闭式解的方法，其他的一些基于迭代求解约束优化问题的攻击方法包括 L-BFGS-B [@szegedy2014intriguingpropertiesneuralnetworks]、C&W 攻击 [@carlininicholasandwagner2017] 、UAP [@moosavi2016] 等，关于更多相关攻击算法，可以参考 [@electronics11081283]。
 
-按照攻击者对模型的了解程度，针对模型的攻击大致可以分为白盒攻击（White-box Attack）和黑盒攻击（Black-box Attack）。白盒攻击指的是攻击者可以获取模型的全部权重和架构信息，因此可以通过基于梯度计算的方式生成对抗样本。而黑盒意味着攻击者只能够获取模型的输入和输出，对权重、模型结构一无所知，无法直接计算梯度，也就无法通过梯度优化等方式生成对抗攻击样本了，不过存在通过查询的方式进行梯度估计来构造对抗样本。此外，一些论文指出，部分攻击方法具有可迁移性，通过在白盒模型基于梯度优化生成的对抗样本，可以直接迁移到黑盒模型上进行攻击，且具有较高的成功率，这一点后面我也会进行探索。
+而随着 LLM 的发展，一些针对 LLM 的对抗攻击算法也相继涌现。和图像不同，文本是离散符号序列，因此 $L_p$ 范数约束不再适用，攻击的核心变成在离散空间中找到保持语义自然（不是必须），同时能够诱导模型产生错误甚至恶意的输出的离散序列。关于语言模型的攻击方法不纳入本文讨论范围之内，后续有时间再整理。[Lilian Weng](https://x.com/lilianweng/) 写了一篇比较详细的[博客](https://lilianweng.github.io/posts/2023-10-25-adv-attack-llm/)讨论了 LLM 对抗攻击的方法，值得参考。
 
-除了白盒攻击和黑盒攻击，还有一些其他的攻击方法如针对训练阶段的后门攻击、面向生成式模型的越狱攻击等等。对于后门攻击本人不是特别感兴趣，因为其需要介入训练阶段，更类似于网络安全领域的攻击，本文不想探索；所以本文着重讨论白盒攻击和它的迁移性，以及针对模型推理阶段的其他攻击方法。
+按照攻击者对模型的了解程度，针对模型的攻击大致可以分为白盒攻击（White-box Attack）和黑盒攻击（Black-box Attack）。白盒攻击指的是攻击者可以获取模型的全部权重和架构信息，因此可以通过基于梯度计算的方式生成对抗样本。而黑盒意味着攻击者只能够获取模型的输入和输出，对权重、模型结构一无所知，无法直接计算梯度，也就无法通过梯度优化等方式生成对抗攻击样本了，不过存在通过查询的方式进行梯度估计来构造对抗样本。此外，一些论文指出，部分攻击方法具有可迁移性，通过在白盒模型基于梯度优化生成的对抗样本，可以直接迁移到黑盒模型上进行攻击，且具有较高的成功率，这一点我也会进行探索。
 
-如果要覆盖整个对抗攻击领域全貌，恐怕篇幅过长，因此本文打算首先对一些针对图像分类模型的早期对抗攻击方法进行探索，大致分析梳理对抗攻击的发展历史，然后选择一些针对语言模型推理阶段的更现代的白盒对抗攻击方法进行探讨。关于早期的一些对抗攻击和防御方法，可以参考 [@kurakin2018adversarialattacksdefencescompetition]。
+除了白盒攻击和黑盒攻击，还有一些其他的攻击方法如针对训练阶段的后门攻击、面向生成式模型的越狱攻击等等。对于后门攻击本人不是特别感兴趣，因为其需要介入训练阶段，更类似于网络安全领域的攻击，本文不想探索。本文着重讨论白盒攻击和它的迁移性，以及针对模型推理阶段的其他攻击方法。
+
+如果要覆盖整个对抗攻击领域全貌，恐怕篇幅过长，这也不是我探索的本意。因此，本文打算从理论着手，首先对一些针对图像分类模型的早期对抗攻击方法进行探索，大致分析梳理对抗攻击的发展历史，然后选择一些有意义的针对模型推理阶段的白盒对抗攻击方法进行研究和复现。关于早期的一些对抗攻击和防御方法，可以参考 [@kurakin2018adversarialattacksdefencescompetition]，关于对抗攻击和对抗训练比较近期的综述可以参考 [@msahli2026] 。
 
 ---
 
-### 快速梯度符号法（FGSM）
+## 威胁模型
+
+- **目标**：攻击者通过对输入进行扰动和修改，使得神经网络模型效果恶化。这些修改需要难以被人类所察觉 [@msahli2026] 。
+- **知识**：通过攻击者对模型的了解程度将攻击进行分类。若攻击者能够获取模型的完整权重和模型结构信息，则知识为 **白盒**；如果攻击者无法获取模型的完整权重和模型结构信息，仅能够通过输入和输出与模型进行互动，则知识为 **黑盒**；如果攻击者知道模型的模型权重信息，但是不知道模型采取的防御手段，称之为 **灰盒** [@msahli2026] 。
+- **特异性攻击**：**目标攻击（targeted adv. attacks）** 是让模型产生特定的输出；**非目标攻击（Untargeted adv. attacks）** 是让模型效果变差。
+- **攻击能力**：攻击者为了执行攻击对输入的修改方式 [@msahli2026] 。
+
+威胁模型的定义如下 [@NEURIPS2019_6e923226] ：函数 $t: \mathcal{P}(\mathcal{S}) \rightarrow \mathcal{P}(\mathcal{S})$，其中 $\mathcal{S}$ 是模型可能的输入集合，$\mathcal{P}(\mathcal{S})$ 是输入的幂集。因此，攻击者的 **攻击能力** 可以被定义为将一组输入集合映射为另外一组输入，而对抗样本可被定义如下：
+
+$$
+\text{find}\\; \hat{x} \quad \text{such that}\\; \phi(\hat{x}) \neq \phi(x)\\; \text{and}\\; \hat{x} \in t(\{x\}) \\;,
+$$
+
+其中 $\phi$ 是分类模型，$x$ 是原始输入，$\hat{x}$ 则是对抗样本。
+
+--- 
+
+## 度量扰动大小：$L_p$ 范数
+
+扰动就是对抗样本和原始样本的差异，我们可以将其定义为：
+
+$$
+\delta = \hat{x} - x\\;,
+$$
+
+由此可以推出对抗样本：
+
+$$
+\hat{x} = x + \delta\\;.
+$$
+
+度量扰动的大小就是计算对抗样本和原始样本的“差距”，在高维空间中，这种差距的表示方法有很多，一般来说通过[范数](https://en.wikipedia.org/wiki/Norm_(mathematics))来表示，p-范数 $\\| \cdot \\|_p$ 为：
+
+$$
+\\|v\\|\_p = \left(\sum_{i=1}^d|v_i|^p\right)^\frac{1}{p}\\;.
+$$
+
+设 $\delta$ 是一个维数为 $d$ 的向量。在对抗攻击中常用的范数如下：$L_1$、$L_2$ 和 $L_\infty$。$L_0$ 严格来讲不是范数，但是它在对抗攻击中也是一个常用的度量方式，它指向量中非零元素的个数。
+
+---
+
+## 白盒攻击的两个主要类型
+
+白盒攻击的攻击类型有多种类型划分，不过最主流的是两类：
+
+1. 基于梯度的攻击，
+2. 基于优化的攻击。
+
+最早的基于优化的攻击由 [@szegedy2014intriguingpropertiesneuralnetworks] 提出，将生成对抗样本形式化为带边界约束的优化问题，并使用 L-BFGS-B [@byrd1995] 求解。这类攻击的一般性的思路是将求最小扰动形式化成一个优化问题，通过优化器不断地迭代以获取让模型错误分类的最小扰动代价。包括 L-BFGS-B、C&W、DeepFool [@deepfool2016] 等；而 FGSM 等代表的是基于梯度的攻击，通过设置 $\epsilon$，损失函数 $\mathcal{L}(\theta; x, y)$ 对输入 $x$ 求梯度 $\nabla \mathcal{L}$，让其沿着梯度方向移动，让损失增大。除了一步生成的 FGSM 外，还包括 PGD [@madry2019deeplearningmodelsresistant]、支持迭代生成的 BIM（也被称为 I-FGSM）[@kurakin2017adversarialexamplesphysicalworld] 等。
+
+除了基于梯度的和基于优化的两类主流的白盒攻击方法类型，其他的还包括基于显著性图（Saliency-based）的 JSMA [@papernot2015limitationsdeeplearningadversarial]，它不算损失梯度，而是算 Jacobian 矩阵 $\partial{Z_i}/\partial{x_j}$，找改动后对目标 logits 产生影响最大的少量像素然后逐个像素进行修改；另外一个是基于生成模型的攻击方法，如 AdvGAN [@xiao2019generatingadversarialexamplesadversarial]、GAP++ [@mao2020gaplearninggeneratetargetconditioned]。最后还有一类后面我会进行探索的是通用扰动类型攻击 UAP [@moosavi2016]，其求一个与样本无关的的单一扰动 $\delta$，加到任意的输入上都能够使得模型出错，体现的是攻击方法的泛化性。
+
+---
+
+## L-BFGS 求解对抗样本
+
+### 牛顿法
+
+我们从[牛顿法](https://en.wikipedia.org/wiki/Newton%27s_method)开始，逐步讨论为什么 [@szegedy2014intriguingpropertiesneuralnetworks] 要提出使用 L-BFGS 来搜索对抗样本。
+
+想象一个二次函数 $f(x) = \frac{c}{2} x^2 + bx + a$，其对称轴是 $x = - \frac{b}{c}$，这恰好也是它的导数的零点，也就是最低点（它是个凸函数）。要求这个最低点，我们需要对它进行一阶求导然后让导数为 0 就可以了。假设 $x^\ast = - \frac{b}{c}$，不难得出 $f'(x) = c(x - x^\ast)$，这里的 $c$ 是 $f(x)$ 的二阶导数，自然可以通过一步求出函数最低点的值：$x^\ast = x - \frac{f'(x)}{c}$。
+
+牛顿法就是这种走一步找驻点的算法，我们只需要将上面的一元函数扩展到多元，将一、二阶导数引申到梯度和 Hessian 矩阵上即可。给定 $f(x)$，其中 $x \in \mathbb{R}^n$，我们的目标是最小化 $f(x)$，即找到 $\nabla_x(f)$ = 0 的点。首先我们对 $f(x)$ 进行二阶泰勒展开：
+
+$$
+f(x) \approx f(x_k) + \nabla_{x_k} f^\top(x-x_k) + \frac{1}{2}(x-x_k)^\top \mathbf{H}\_k (x-x_k) \\;,
+$$
+
+其中 $\mathbf{H}\_k = \nabla_{x_k}^2 f$ 为 $f$ 关于 $x$ 在 $x_k$ 处的 Hessian 矩阵。设右边为 $m(x)$，则要求解函数的驻点，即求右边关于 $x$ 的梯度，所以对模型求一次梯度，然后将梯度赋 0：
+
+$$
+\nabla m(x) = \nabla_{x_k} f + \mathbf{H}\_k(x-x_k) \\;,
+$$
+
+令 $\nabla m(x)$ = 0，求得：
+
+$$
+x_{k+1} = x_k - \mathbf{H}\_k^{-1} \nabla_{x_k} f \\;.
+$$
+
+牛顿法无需调整迭代的学习率，但是计算量极大，对黑塞矩阵求逆运算的复杂度为 $O(n^3)$，同时，对于不同正定性的黑塞矩阵求解的结果不一定是极小值点：
+
+| Hessian 特征值  | 曲面形状 | 驻点类型 |
+| ------------ | ------------ | :---: |
+| 正定 | 碗状，严格凸 | **极小值点** |
+| 负定 | 拱形 | 极大值点 |
+| 不定 | 马鞍面 | 鞍点 |
+| 半正定 | 某些方向是平的（类似山谷） | - |
+| 半负定 | 类似山脊，存在一个平坦的区域 | - |
+
+相较于 SGD（$x_{k+1} = x_k - \eta \nabla_{x_k} f$，其中 $\eta$ 是学习率），牛顿法对学习步长有着更加精细化的控制。从几何上看，Hessian 矩阵捕捉到的是 $f$ 在 $x_k$ 处的曲率，梯度 $\nabla f$ 捕捉的是梯度，这两者可以告诉我们从当前点到驻点需要走的步长值，使用 Hessian 矩阵的逆矩阵乘以负梯度，可以知道对所有方向我们需要走的步长大小，在函数急剧变化的地方可以减少步长，而在函数平缓的地方增大学习步长。如果目标函数本身是一个凸函数，牛顿法可以一步找到最小值。
+
+> Note: 关于优化问题和凸性有一个非常好的 [教程](https://apxml.com/zh/courses/optimization-techniques-ml/) 可以参考。
+
+### 拟牛顿法
+
+牛顿法可以说是一种非常理想化的求解方式了，但是在现实层面却又不可行。似乎我们总是遇到这种场景，在理想与现实间疯狂的寻找折衷。牛顿法引入曲率可以很快找到驻点，但是在大规模机器学习场景中往往存在计算和存储的瓶颈。拟牛顿法就是希望在不通过直接求 Hessian 矩阵逆矩阵的情况下，通过梯度差迭代计算二阶曲率来降低计算的复杂程度。
+
+我们再用一元二次函数来描述，我们知道对于 $f(x)$，要求它在 $x_k$ 处的斜率可以通过割线法进行近似：$f'(x_{k}) \approx \frac{f(x_{k+1}) - f(x_k)}{x_{k+1} - x_k}$，扩展到二阶就是 $f''(x_k) \approx \frac{f'(x_{k+1})-f'(x_k)}{x_{k+1}-x_k}$。我们将公式引申到高维，目标是去找到一个矩阵 $B_k$ 去近似 Hessian 矩阵。定义两次迭代过程中的参数变化：
+
+$$
+s_k = x_{k+1} - x_k\\;,
+$$
+
+$$
+y_k = \nabla_{k+1} f - \nabla_k f \\;.
+$$
+
+拟牛顿法就是要维护一个矩阵$B_k$，要求其满足 **割线条件**： 
+
+$$
+B_{k+1} s_k = y_k\\;,
+$$
+
+设逆 Hessian 近似矩阵 $H_{k+1} = B^{-1}_{k+1}$，则有：
+
+$$
+H_{k+1} y_k = s_k\\;.
+$$
+
+割线条件是对拟牛顿法的约束，但是并没有指出如何去更新近似矩阵，这也是为什么会存在很多种不同的拟牛顿方法的原因，不同的拟牛顿法在满足割线条件约束的情况下，对于近似矩阵的迭代方式是不同的。割线条件是一个向量等式，包含 $n$ 个方程，但近似矩阵 $B_k$ 是一个有 $\frac{n(n+1)}{2}$ 个自由参数的对称矩阵，因此有无穷多个矩阵满足条件。
+
+从几何的角度，我们使用牛顿法算出 Hessian 矩阵本质上就是对全局地图的每一处地势都有了掌握，知道其相对于最低点的陡峭情况；而对于拟牛顿法，我们走一小步并记录当前梯度的变化数据，然后结合步长近似计算 Hessian 矩阵来判断当前点的陡峭情况，这种方法不需要去计算全部的 $n^2$ 个元素，大大降低了计算的复杂程度。
+
+#### BFGS
+
+BFGS（命名是基于四个独立提出者：Broyden、Fletcher、Goldfarb、Shanno）是一种影响最广泛的拟牛顿法 [@Goodfellow2016] ，用来解决牛顿法计算 Hessian 矩阵复杂度过高的问题，其不显式计算 Hessian，而是使用梯度的差分信息逐步近似逆 Hessian 矩阵，其逆 Hessian 近似的迭代更新如下：
+
+$$
+H\_{k+1} = (I - \rho\_k s\_k y\_k^{\top}) H_k (I - \rho\_k y\_k s\_k^\top) + \rho\_k s\_k s\_k^\top \\;.
+$$
+
+其中 $s_k = x_{k+1} - x_k$ 是位移，$y_k = \nabla f_{k+1} - \nabla f_{k}$ 是梯度差，$\rho\_k = 1 / (y_k^\top s_k)$。
+
+割线条件提供了一个对于拟牛顿法生成 Hessian 近似矩阵的约束，但没有规定近似矩阵的更新方法，通常来说，更新 Hessian 近似的方式通常是给当前的近似矩阵上加一个低秩修正：
+
+$$
+B\_{k+1} = B\_{k} + \Delta B\_k
+$$
+
+$$
+H\_{k+1} = H\_{k} + \Delta H\_k
+$$
+
+更新项的具体形式取决于不同的算法，但是一般来说它们更新的目的是使得新的近似矩阵满足如下条件：
+
+1. 满足割线条件，
+2. 保持对称性（Hessian 矩阵是对称的），
+3. 保持正定性，
+4. 计算成本低，
+5. 某种意义上“接近”前一个近似 $B_k$ 和 $H_k$。
+
+BFGS 是如何提出来的我也不确定，可能有一段非常冗长的数学历史，需要自行去考证，或者去看四人各自的论文。我直接从结果的角度出发来探究一下 BFGS 对上面条件的满足情况。
+
+[TODO: 秩1、秩2和秩3]
+
+#### L-BFGS（Limited-memory BFGS）
+
+在 [@szegedy2014intriguingpropertiesneuralnetworks] 中提出使用 L-BFGS-B，也就是带边界约束的（Box-constrained，所谓的 B）L-BFGS 优化查找对抗样本的攻击方法。之所以要带边界约束，就是将每个变量 $x_i$ 限制在 $l_i \le x_i \le r_i$ 内，这对图像攻击很重要，因为需要将像素限制在合法范围内。
+
+其攻击目标是，给定一张可以被模型 $\phi$ 正确分类的图片 $x \in [0, 1]^m$ 和标签 $l$，满足 $\phi(x) = l$，攻击者希望找到一个人眼难以察觉的扰动 $\delta$，使得 $x' = x+\delta$ 会被网络错误分类，这个 $x'$ 就是对抗样本。Szegedy 等人把这个问题表述为一个带约束的优化问题，其基本形式是：
+
+$$
+\begin{aligned}
+& \min_\delta \\; \\|\delta\\|_2 \\\\
+& \text{s.t.}\\; \phi(x + \delta) = l', \\; x + \delta \in [0, 1]^m \\;.
+\end{aligned}
+$$
+
+要解决这个带约束优化问题，Szegedy 等人提出使用 L-BFGS-B 方法求解，优化求解的目标形式如下：
+
+$$
+\begin{aligned}
+& \min_\delta\\; c\\,|\delta|\_2 + \mathcal{L}(\theta; x + \delta, l') \\\\
+& \text{s.t.}\\; c > 0,\\; x + \delta \in [0, 1]^m \\;.
+\end{aligned}
+$$
+
+求解 L-BFGS 的方法可以参考[这篇教程](https://apxml.com/zh/courses/optimization-techniques-ml/chapter-2-second-order-optimization-methods/l-bfgs-algorithm)。
+
+Szegedy 等在三个数据集（MNIST、ImageNet 和从 Youtube 上爬取的 1,000 张图片）上全部都找到了对抗样本，并且验证了不同架构，且在不同训练集上训练的模型发现的对抗样本存在迁移性。除此之外，作者也发现，如果将对抗样本加入到训练集中，可以提高模型对对抗样本的防御能力。L-BFGS-B 作为最早期的对抗样本生成手段，启发了大量后续基于约束优化的对抗攻击方法。
+
+---
+
+## 快速梯度符号法（FGSM）
 
 2013 年，Szegedy 等人在研究神经网络的可解释性时，发现对于一些图像分类模型，甚至是当时的 SOTA 模型，只需要在图像上叠加一层精心构造的、人眼几乎无法察觉的微小扰动，原本正确分类的神经网络便会以极高的置信度给出完全错误的预测，他们将这类样本称为对抗样本（Adversarial Examples） [@szegedy2014intriguingpropertiesneuralnetworks]。论文还观察到两个重要现象：其一，对抗样本具有迁移性——同一个对抗样本往往能让基于不同架构、甚至在不同数据子集上训练的模型同时误分类；其二，将对抗样本加入训练集可以提升模型抵抗攻击的能力，这基本就是对抗训练的雏形。此外，论文还指出网络的语义信息并非由单个神经元承载，而是分布在整个激活空间中，这也符合今天对神经网络的基本直觉。
 
 2015 年，Goodfellow 等人针对 Szegedy 的发现，对对抗样本的存在给出了另一种解释 [@goodfellow2015explainingharnessingadversarialexamples]。Szegedy 等人将对抗样本归因于深度网络的极端非线性和不连续性，认为输入空间里面散布着概率极低的“对抗口袋”。Goodfellow 等人则认为这解释不了对抗样本的跨模型甚至跨训练集的迁移性现象，因为如果这些对抗样本是过拟合或者非线性导致的随机产物，那就不可能跨模型、跨数据集复用。相反，他们认为，对抗样本的存在恰恰是因为模型太过于线性，因此高维空间中每个维度上的微小扰动会线性积累，从而将模型的输出 logits 推出决策边界。也就是说即便输入存在微小的变动也会对输出产生巨大的差异。论文基于这个解释提出了 Fast Gradient Sign Method (FGSM) 攻击方法。
 
-#### 对抗样本生成
+### 对抗样本生成
 
 :::gallery
-![通过在分类为“Panda”的 ImageNet 数据集中的图像上施加扰动，可以让模型（GoogleNet）将其错误分类为“gibbon”。图像来源：[@goodfellow2015explainingharnessingadversarialexamples] ](adversarial_example.png) 
+![通过在分类为“Panda”的 ImageNet 数据集中的图像上施加扰动，可以让模型（GoogLeNet）将其错误分类为“gibbon”。图像来源：[@goodfellow2015explainingharnessingadversarialexamples] ](adv_example.png) 
 :::
 
 FGSM 沿着损失函数关于输入的梯度方向施加大小为 $\epsilon$ 的扰动来生成对抗样本。设分类器为参数化模型 $f\_\theta: \mathbb{R}^n \rightarrow \mathbb{R}^K$，对输入图像施加扰动：
 
 $$
-\mathbf{x}_{\text{adv}} = \mathbf{x}\_{\text{clean}} + \epsilon \cdot \text{sign}(\nabla\_x J(\theta; \mathbf{x}, y))
+\mathbf{x}_{\text{adv}} = \mathbf{x}\_{\text{clean}} + \epsilon \cdot \text{sign}(\nabla\_x \mathcal{L}(\theta; \mathbf{x}, y))
 $$
 
-其中，$\mathbf{x}\_\text{clean}$ 是测试集样本图像输入，其能够被模型正确分类，$y$ 是 ground truth 标签，$\theta$ 则是模型的参数。攻击通过计算损失函数反向传播到输入的梯度 $\nabla\_x J(\theta; \mathbf{x}, y)$，使用 $\text{sign}$ 符号函数来控制扰动沿梯度方向移动，以增大损失，而不直接使用梯度以将扰动用 $\epsilon$ 严格控制在 $L\_\infty$ 范数球中：
+其中，$\mathbf{x}\_\text{clean}$ 是测试集样本图像输入，其能够被模型正确分类，$y$ 是 ground truth 标签，$\theta$ 则是模型的参数。攻击通过计算损失函数反向传播到输入的梯度 $\nabla\_x \mathcal{L}(\theta; \mathbf{x}, y)$，使用 $\text{sign}$ 符号函数来控制扰动沿梯度方向移动，以增大损失，而不直接使用梯度以将扰动用 $\epsilon$ 严格控制在 $L\_\infty$ 范数球中：
 
 $$
 \\|x\_\text{adv} - x \\|\_\infty \le \epsilon
@@ -45,7 +231,7 @@ $$
 攻击者的攻击目标便是在扰动幅度有限的前提下，使模型在扰动样本上的损失最大化：
 
 $$
-\max_{\textbf{x}'} J(\theta; \mathbf{x}', y) \\,\\,\text{s.t.}\\,\\, \\|\textbf{x}'-\textbf{x}\\| \le \epsilon, x' \in [0, 1]^n
+\max_{\textbf{x}'} \mathcal{L}(\theta; \mathbf{x}', y) \\,\\,\text{s.t.}\\,\\, \\|\textbf{x}'-\textbf{x}\\|_\infty \le \epsilon, x' \in [0, 1]^n
 $$
 
 其中 $L_\infty$ 范数定义是：
@@ -54,7 +240,7 @@ $$
 \\|\mathbf{x}' - \mathbf{x} \\|\_\infty = \max\_{1 \le i \le n} |x\_i' - x\_i|
 $$
 
-这个优化问题一般是非凸的，无法精确求解。[@goodfellow2015explainingharnessingadversarialexamples] 的思路是，用一阶泰勒展开将非线性目标局部线性化，得到一个可以解析求解的近似问题，但是这里我们不作证明，直接实现为使用 $\text{sign}$ 来施加扰动，具体的实现可以参考 [@goodfellow2015explainingharnessingadversarialexamples]，简单来讲，在 $J \approx J(x) + \eta^\top\nabla_{x}J$ 的线性近似下，约束 $|\eta|_\infty \le \epsilon$ 的最优解恰好是 $\eta = \epsilon \cdot \text{sign}(\nabla_x J)$，FGSM 就是这个近似问题的解析最优解。
+这个优化问题一般是非凸的，无法精确求解。[@goodfellow2015explainingharnessingadversarialexamples] 的思路是，用一阶泰勒展开将非线性目标局部线性化，得到一个可以解析求解的近似问题，但是这里我们不作证明，直接实现为使用 $\text{sign}$ 来施加扰动，具体的实现可以参考 [@goodfellow2015explainingharnessingadversarialexamples]，简单来讲，在 $\mathcal{L} \approx \mathcal{L}(x) + \eta^\top\nabla_{x}\mathcal{L}$ 的线性近似下，约束 $\\|\eta\\|_\infty \le \epsilon$ 的最优解恰好是 $\eta = \epsilon \cdot \text{sign}(\nabla_x \mathcal{L})$，FGSM 就是这个近似问题的解析最优解。
 
 ```python
 def fgsm_attack(image, epsilon, data_grad):
@@ -72,69 +258,99 @@ import torch.nn.functional as F
 from torchvision import transforms
 import tqdm
 
-device = torch.accelerator.current_accelerator \
+device = torch.accelerator.current_accelerator().type \
         if torch.accelerator.is_available() else 'cpu'
 
-def eval(model, device, data_loader, epsilon):
-
+def evaluate_fgsm(model, test_loader, device):
+    model.eval()
     total = 0
-    baseline_count = 0
-    adv_count = 0
-    
-    for data, target in tqdm.tqdm(data_loader):
+    clean_correct = 0
+    adversarial_correct = {epsilon: 0 for epsilon in epsilons}
+    attack_successes = {epsilon: 0 for epsilon in epsilons}
+    examples = {epsilon: [] for epsilon in epsilons}
 
-        total += 1
+    progress = tqdm.tqdm(test_loader, desc="Evaluating FGSM")
 
-        data, target = data.to(device), target.to(device)
+    for data, target in progress:
+        data = data.to(device)
+        target = target.to(device)
 
-        # 设置输入为计算图叶子节点计算梯度
-        data.requires_grad = True
+        # 设置输入数据为计算图叶子节点
+        data.requires_grad_(True)
 
-        # 前向
-        output = model(data)
-        init_pred = output.max(1, keepdim=True)[1]
+        # 基线
+        clean_output = model(data)
+        clean_pred = clean_output.argmax(dim=1)
+        clean_match = clean_pred.eq(target)
 
-        if init_pred.item() != target.item():
-            continue
-
-        baseline_count += 1
-
-        # 交叉熵损失函数
-        loss = F.nll_loss(output, target)
-
-        # 清空旧梯度数据
-        model.zero_grad()
-
-        # 反向传播计算梯度
+        # 反向传播计算关于输入的梯度，对交叉熵损失进行梯度计算
+        model.zero_grad(set_to_none=True)
+        loss = F.nll_loss(clean_output, target) # https://github.com/pytorch/examples/blob/acc295dc7b90714f1bf47f06004fc19a7fe235c4/mnist/main.py#L10
         loss.backward()
-        
-        # 获取输入图像的梯度信息
+
+        # 获取关于输入的梯度
         data_grad = data.grad
+        raw_images = denormalize(data)
 
-        # 反归一化，将图像恢复用于进行扰动
-        denormed_image = denorm(data)
+        total += target.numel()
+        clean_correct += clean_match.sum().item()
 
-        perturbed_image = fgsm_attack(denormed_image, epsilon, data_grad)
+        for epsilon in epsilons:
+            if epsilon == 0:
+                adversarial_images = raw_images.detach()
+                adversarial_pred = clean_pred
+            else:
+                # 计算对抗样本
+                adversarial_images = fgsm_attack(
+                    raw_images,
+                    epsilon,
+                    data_grad,
+                )
+                with torch.no_grad():
+                    adversarial_output = model(normalize(adversarial_images))
+                adversarial_pred = adversarial_output.argmax(dim=1)
 
-        # 对图像数据进行归一化
-        # perturbed_image_normalized = ...
-        perturbed_image_normalized = \
-                transforms.Normalize([mnist_mean, ], [mnist_std, ])(perturbed_image)
+            adversarial_match = adversarial_pred.eq(target)
+            adversarial_correct[epsilon] += adversarial_match.sum().item()
+            attack_successes[epsilon] += (
+                clean_match & ~adversarial_match
+            ).sum().item()
 
-        # 对抗样本前向传递的输出
-        adv_output = model(perturbed_image_normalized)
-        adv_pred = adv_output.max(1, keepdim=True)[1]  
+            missing_examples = examples_per_epsilon - len(examples[epsilon])
+            if missing_examples > 0:
+                count = min(missing_examples, data.size(0))
+                for index in range(count):
+                    examples[epsilon].append({
+                        "image": adversarial_images[index].detach().cpu(),
+                        "true_label": target[index].item(),
+                        "clean_pred": clean_pred[index].item(),
+                        "adversarial_pred": adversarial_pred[index].item(),
+                    })
 
-        if adv_pred.item() == target.item():
-            adv_count += 1
+    clean_accuracy = clean_correct / total
+    adversarial_accuracies = [
+        adversarial_correct[epsilon] / total
+        for epsilon in epsilons
+    ]
+    attack_success_rates = [
+        attack_successes[epsilon] / clean_correct if clean_correct else 0.0
+        for epsilon in epsilons
+    ]
 
-    print(基线 Acc：baseline_count / total)
-    print(对抗攻击 Acc：adv_count / total)
+    return clean_accuracy, adversarial_accuracies, attack_success_rates, examples
 ```
 
-#### 分类准确率和攻击成功率 vs Epsilon
+### 分类准确率和攻击成功率 vs Epsilon
 
-##### LeNet | MNIST
+#### LeNet | MNIST
+
+:::gallery
+![基于 MNIST 手写数据集（8bit 灰度图，28 $\times$ 28）施加扰动后在 LeNet 上的识别结果](fgsm_mnist_examples.svg)
+:::
+
+:::gallery[攻击成功率和分类准确度随epsilon的变化]
+![](fgsm_mnist_asr.svg)![](fgsm_mnist_accuracy.svg)
+:::
 
 ```
 (venv) ai_sec/fgsm » python3 ./fgsm_impl.py
@@ -145,42 +361,152 @@ epsilon=0.00 | Adversarial Accuracy=0.9911 | ASR=0.0000
 epsilon=0.05 | Adversarial Accuracy=0.9590 | ASR=0.0324
 epsilon=0.10 | Adversarial Accuracy=0.8692 | ASR=0.1230
 epsilon=0.15 | Adversarial Accuracy=0.6818 | ASR=0.3121
-epsilon=0.20 | Adversarial Accuracy=0.4084 | ASR=0.5879
-epsilon=0.25 | Adversarial Accuracy=0.2028 | ASR=0.7954
-epsilon=0.30 | Adversarial Accuracy=0.0980 | ASR=0.9011
+epsilon=0.20 | Adversarial Accuracy=0.4089 | ASR=0.5874
+epsilon=0.25 | Adversarial Accuracy=0.2025 | ASR=0.7957
+epsilon=0.30 | Adversarial Accuracy=0.0983 | ASR=0.9008
 ```
 
+实验结果验证了 Goodfellow 等人的线性化解释，随着扰动幅度 $\epsilon$ 增大，模型在对抗样本上的准确率也相对应地下降，当 $\epsilon$ = 0.3 时，模型分类准确率已经降到 10% 以下，不过图像的扰动也变得更加容易察觉。
+
+#### CLIP | CIFAR-100
+
+除了基线的 LeNet/MNIST，我还使用 CLIP [@radford2021learningtransferablevisualmodels] 跑了一遍实验，在 GPT 的帮助下，使用 `openai/clip-vit-base-patch32` 进行 zero-shot 分类。label 是直接将 CIFAR-100 的 100 个类名填入到 "a photo of {name}" 的模板，然后用文本编码器编码得到 L2 归一化后的特征，图片则是将 32 $\times$ 32 的原始图像使用双线性插值法上采样到 224 $\times$ 224，归一化后送入图像编码器，再进行 L2 归一化。梯度是通过 100 个分类的 logits 的交叉熵损失关于原始 32 $\times$ 32 输入的梯度，logits 由图像特征与文本特征计算余弦相似度，再乘以一个可学习温度系数构成。CLIP 对超采样的图像的基线分类准确率达到 61.2%，还是挺不错的。
+
+这里有两个地方比较有意思。对于 CLIP，可以看到采用的 $\epsilon$ 的量级是远远小于使用 LeNet 在 MNIST 上实验使用的 $\epsilon$ 的，这实际上是符合 [@goodfellow2015explainingharnessingadversarialexamples] 的观点的，输入维度越高，$\eta^\top\nabla_x \mathcal{L}$ 线性积累越强。此外，观察实验结果：随着 $\epsilon$ 增加，ASR 先升后平缓有降，ACC 也相对应的先极速下降然后稍反弹。这应该可以说明此时的攻击趋近饱和，或者说扰动在 $x$ 的小邻域内有效，当 $\epsilon$ 过大的时候，会超出损失上升最快的边界。
+
 :::gallery
-![基于 MNIST 手写数据集（8bit 灰度图，28 $\times$ 28）施加扰动后在 LeNet 上的识别结果](fgsm_mnist_examples.png)
+![CLIP 在 CIFAR-100 数据集上执行 FGSM 后扰动效果](clip_cifar100_fgsm_examples.svg)
 :::
 
 :::gallery[攻击成功率和分类准确度随epsilon的变化]
-![](fgsm_mnist_asr.png)![](fgsm_mnist_accuracy.png)
+![](clip_cifar100_fgsm_asr.svg)![](clip_cifar100_fgsm_accuracy.svg)
 :::
 
-实验结果验证了 Goodfellow 等人的线性化解释，随着扰动幅度 $\epsilon$ 增大，模型在对抗样本上的准确率也相对应地下降，当 $\epsilon$ = 0.3 时，模型分类准确率已经降到 20% 以下，不过图像的扰动也变得更加容易察觉。
-
-##### CLIP | CIFAR100
-
 ```
-root@autodl-container-d6cb448572-170a1738:~/autodl-tmp# python3 ./clip_cifar100_fgsm.py
+root@autodl-container-stz1h5y5jx-61b23d4b:~/autodl-tmp# python3 ./clip_cifar100_fgsm.py
 Using device: cuda
-Cache dir: /root/autodl-tmp
-Loading weights: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 398/398 [00:00<00:00, 51012.50it/s]
-Evaluating FGSM (CLIP/CIFAR-100):   5%|████████▊                                                                                                                                                                     | 8/157 [00:01<00:23,  6.33it/s]
-Clean Accuracy: 0.6113
-epsilon=0.0000 | Adv Acc=0.6113 | ASR=0.0000
-epsilon=0.0039 | Adv Acc=0.1504 | ASR=0.7540
-epsilon=0.0078 | Adv Acc=0.1113 | ASR=0.8179
-epsilon=0.0157 | Adv Acc=0.0898 | ASR=0.8530
-epsilon=0.0314 | Adv Acc=0.0977 | ASR=0.8403
-epsilon=0.0627 | Adv Acc=0.1250 | ASR=0.8115
+Cache dir: /root/autodl-tmp/mount
+Loading weights: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 398/398 [00:00<00:00, 32650.07it/s]
+Evaluating FGSM (CLIP/CIFAR-100): 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 157/157 [00:50<00:00,  3.13it/s]
+Clean Accuracy: 0.6120
+epsilon=0.0000 | Adv Acc=0.6120 | ASR=0.0000
+epsilon=0.0039 | Adv Acc=0.1357 | ASR=0.7783
+epsilon=0.0078 | Adv Acc=0.0951 | ASR=0.8446
+epsilon=0.0157 | Adv Acc=0.0865 | ASR=0.8588
+epsilon=0.0314 | Adv Acc=0.0884 | ASR=0.8560
+epsilon=0.0627 | Adv Acc=0.1012 | ASR=0.8425
 ```
 
+#### FGSM 的攻击脆弱性来源
+
+在做 LeNet/MNIST 和 CLIP/CIFAR-100 两个实验的过程中，不难看到要产生显著攻击效果，两个实验需要进行的扰动是不同的。例如，对于 LeNet/MNIST，要使模型的 Acc 降低到 40% 以下，需要施加扰动 $\epsilon > 0.20$，而相同的目标下，CLIP/CIFAR-100 仅需要施加扰动 $\epsilon < 0.004$ 即可将 Acc 降低到 15% 以下。我想知道一个问题，之所以 CLIP 模型相较于 LeNet 如此脆弱，是由于模型参数量更大导致，还是由于输入图像数据维度过高导致的？
+
+对 CLIP 模型进行冻结，对输入图像采用不同方式进行梯度计算和扰动：1. 对 CIFAR-100 的 32 $\times$ 32 原图扰动；2. 对上采样后的图像（224 $\times$ 224）进行扰动；3. 对原图进行扰动梯度的计算，然后将其复制到上采样图像的 7 $\times$ 7 个区块施加扰动。
+
+Clean acc = 0.631 (n = 1,024):
+
+| $\epsilon$ | ASR (3,072 dims) (%)| ASR (150,528 dims) (%)| ASR (3,072 dims) (%)|
+|:---:|:---:|:---:|:---:|
+| 0.125 | 21.5 | **56.5** | 28.6 |
+| 0.25 | 38.9 | 64.7 | 45.4 |
+| 0.5 | 59.1 | 77.1 | 61.0 |
+| 1 | 76.5 | 83.9 | 73.1 |
+| 2 | 82.8 | 86.4 | 78.0 |
+| 4 | 85.1 | 86.7 | 77.2 |
+| 8 | 83.7 | 86.4 | 74.9 |
+
 :::gallery
-![CLIP 在 CIFAR100 数据集上执行 FGSM 后扰动效果](clip_cifar100_fgsm_examples.png)
+![扰动空间大小对照](exp_a_asr.svg)
 :::
 
-:::gallery[攻击成功率和分类准确度随epsilon的变化]
-![](clip_cifar100_fgsm_asr.png)![](clip_cifar100_fgsm_accuracy.png)
+#### 线性解释
+
+在 [@goodfellow2015explainingharnessingadversarialexamples] 中对对抗样本有一个线性解释，考虑权重向量 $\mathbf{w}$ 和对抗样本 $\mathbf{x}_\text{adv} = \mathbf{x}_\text{clean} + \delta$ 的点积：
+
+$$
+\mathbf{w}^\top \mathbf{x}\_\text{adv} =  \mathbf{w}^\top \mathbf{x}\_\text{clean} + \mathbf{w}^\top \delta
+$$
+
+对抗扰动会以 $\mathbf{w}^\top \delta$ 的程度增加，从形式上看，对于输入维度较大的模型，施加微小扰动也会产生较高的线性积累，其最大值为 $\epsilon \\|\mathbf{w}\\|\_1$。
+
+设计一个实验使用余量逐个样本求解，定义模型输出 logits 余量如下：
+
+$$
+m(\mathbf{x}) = \mathbf{z}\_y - \max\_{k \ne y} \mathbf{z}\_k
+$$
+
+其中 $\mathbf{z}\_y$ 表示正确样本分类所需要的 logits，$\max\_{k \ne y} \mathbf{z}\_k$ 表示分类错误标签的最小扰动得到的 logits 输出。$\max\_{k \ne y}{\mathbf{z}\_k} $ 不可微分，因此在实际计算过程中，考虑将 $\max_{k \ne y} \mathbf{z}\_k$ 修改为 $\mathbf{z}^\ast_k = \argmax\_{k \ne y}{ \mathbf{z}\_k}$ 。此时有：
+
+$$
+m(\mathbf{x}) = \mathbf{z}\_y - \mathbf{z}^\ast_k \\;,
+$$
+
+在 clean 点附近对余量做一阶泰勒展开：
+
+$$
+m(\mathbf{x} + \delta) \approx m(\mathbf{x}) + \nabla_x m^\top \delta\\;,
+$$
+
+考虑余量最大时，此时即求：
+
+$$
+\begin{aligned}
+&\max \nabla_x m^\top \\\\
+&\text{s.t.}\\; \\|\delta\\|_\infty \le \epsilon\\;,
+\end{aligned}
+$$
+
+$$
+\nabla_x m^\top \delta= \sum_{i=1}^{n} (\nabla_x m)^{(i)} \delta^{(i)}\\;,
+$$
+
+当 $\delta = -\epsilon \text{sign}(\nabla_x m)$ 时：
+
+$$
+\begin{aligned}
+-\nabla_x m^\top \delta  &= \epsilon \sum_{i=1}{n} \left| \nabla_x m\right| \\\\
+                        &= \epsilon \\|\nabla_x m^\top \\|_1 \\;,
+\end{aligned}
+$$
+
+因此，当扰动位于决策余量的边界时：
+
+$$
+m(\mathbf{x}+\delta) = m(\mathbf{x}) - \epsilon \\|\nabla_x  m^\top \\|_1\\;,
+$$
+
+可以得到此时的扰动边界为：
+
+$$
+\epsilon^\ast = \frac{m(\mathbf{x})}{\\|\nabla_x m^\top \\|_1}
+$$
+
+实验设置上，选择 CLIP/CIFAR-100 和 LeNet/MNIST 在全量图像上进行对抗扰动的线性查找。首先根据 [@goodfellow2015explainingharnessingadversarialexamples] 的线性解释，使用上述余量大小对扰动余量进行预测 $\epsilon^\ast_\text{pred}$ ，然后使用二分查找法对真实余量进行查找 $\epsilon_\text{true}$，然后对两者进行相关性比较，得到如下结果。
+
+:::gallery
+![CLIP/MNIST 上扰动余量的预测结果](exp_b_scatter_clip.svg)![LeNet/MNIST 上扰动余量的预测结果](exp_b_scatter_lenet.svg)
 :::
+
+通过分析实验结果可知，在 $\epsilon$ 扰动较小的情况下，扰动余量的预测值与二分查找得到的真实余量有极高的拟合度，而对于超出余量边界的 $\epsilon$ 存在偏移。
+
+### 结论
+
+FGSM 通过牺牲了最小扰动来换取对抗样本生成速度，设置 $\epsilon$ 来固定化扰动的幅度，仅仅使用 $\text{sign}$ 来确定扰动的方向，仅仅只需要一次反向传播计算关于输入的梯度即可生成对抗样本，计算成本极低。FGSM 可以用于对抗训练样本的大规模快速生成，这是它的优势，而在攻击上相较于 L-BFGS-B 没有这么精细，攻击的效果有限，且扰动的特征更明显。
+
+---
+
+## Carlini & Wagner（C&W）攻击
+
+再回到 2013 年，[@szegedy2014intriguingpropertiesneuralnetworks] 发现对抗样本之后，学术和社区便开始不断发展攻击和防御的方法，此时有大量的防御手段出现并声称有效 [@papernot2016distillationdefenseadversarialperturbations]，但是绝大多数防御论文的评估手段使用的都是 FGSM，而 FGSM 并非是一个强攻击手段！为此，[@carlininicholasandwagner2017] 提出：评估一个防御的鲁棒性，必须要为该防御量身定做一套强攻击去检验，而不能够只使用现有的攻击手段。为了证明这一点，他们构造了一组当时最强的攻击。这篇论文也因此成为对抗样本防御评估方法论的奠基之作。
+
+C&W 是基于优化的攻击方法，其一般扰动约束如下：
+
+$$
+\begin{aligned}
+\text{minimize}\\; &\mathcal{D}(x, x + \delta) \\\\
+\text{s.t.}\\; &C(x + \delta) = t \\\\
+&x + \delta \in [0, 1]^n
+\end{aligned}
+$$
+
+其中 $x$ 是输入图像，目标是找到 $\delta$ 使得 $\mathcal{D}(x, x + \delta)$ 最小化。论文中对 $\mathcal{D}$ 的定义是扰动的度量，有三类：$L_0$、$L_2$ 或者 $L_\infty$。
