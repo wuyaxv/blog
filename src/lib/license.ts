@@ -24,7 +24,17 @@ export interface LicenseInfo {
   url: string;
   /** Optional Chinese-language version of the full text. */
   urlZh?: string;
+  /**
+   * Badge icons shown before the statement, as CC's own sites do it: the
+   * official press-kit SVGs (cached locally under public/assets/cc), one for
+   * the CC mark itself plus one per license element. Absent for non-CC
+   * licenses, which have no official badges.
+   */
+  icons?: string[];
 }
+
+const CC_ICON_BASE = "/assets/cc";
+const ccIcons = (...names: string[]) => names.map((n) => `${CC_ICON_BASE}/${n}.svg`);
 
 // ── Creative Commons ───────────────────────────────────────────────────────
 
@@ -56,6 +66,7 @@ function resolveCreativeCommons(normalized: string): LicenseInfo | null {
       nameEn: "CC0 1.0 Universal Public Domain Dedication",
       nameZh: "CC0 1.0 通用公共领域贡献宣告",
       url: "https://creativecommons.org/publicdomain/zero/1.0/",
+      icons: ccIcons("cc", "zero"),
     };
   }
 
@@ -89,6 +100,7 @@ function resolveCreativeCommons(normalized: string): LicenseInfo | null {
     nameZh: `知识共享${zh} ${version}${suffixZh ? ` ${suffixZh}` : ""}许可协议`,
     url: `https://creativecommons.org/licenses/${slug}/${version}/`,
     urlZh: `https://creativecommons.org/licenses/${slug}/${version}/deed.zh-hans`,
+    icons: ccIcons("cc", ...tokens),
   };
 }
 
@@ -253,31 +265,69 @@ export function buildStatement(raw: string, lang: "zh" | "en"): LicenseStatement
 
 // ── Rehype plugin ──────────────────────────────────────────────────────────
 //
-// Reads `license`/`lang` from the post's frontmatter (Astro exposes it on the
-// vfile) and appends the declaration line to the content root — inserted
-// before the #refs bibliography when the citation plugin produced one, so the
-// line always sits between the last paragraph and the references.
+// Reads `license` from the post's frontmatter (Astro exposes it on the vfile)
+// and appends the declaration line to the content root — inserted before the
+// #refs bibliography when the citation plugin produced one, so the line always
+// sits between the last paragraph and the references.
+//
+// The line carries BOTH language variants (`.license-zh` / `.license-en`);
+// CSS hides the one not matching the site's `data-lang`, so the declaration
+// follows the language toggle without a reload. CC licenses also get their
+// official element badges (press-kit SVGs cached in public/assets/cc),
+// wrapped in a link to the license — the same presentation CC itself uses.
+
+function buildVariant(raw: string, lang: "zh" | "en"): any {
+  const statement = buildStatement(raw, lang);
+  const children: any[] = [{ type: "text", value: statement.before }];
+  if (statement.url) {
+    children.push({
+      type: "element",
+      tagName: "a",
+      properties: { href: statement.url },
+      children: [{ type: "text", value: statement.name }],
+    });
+  } else {
+    children.push({ type: "text", value: statement.name });
+  }
+  children.push({ type: "text", value: statement.after });
+  return {
+    type: "element",
+    tagName: "span",
+    properties: { className: [`license-${lang}`] },
+    children,
+  };
+}
 
 export function rehypeLicense() {
   return (tree: any, file: any) => {
     const frontmatter = file?.data?.astro?.frontmatter ?? {};
     const raw = typeof frontmatter.license === "string" ? frontmatter.license.trim() : "";
     if (!raw) return;
-    const lang: "zh" | "en" = frontmatter.lang === "en" ? "en" : "zh";
-    const statement = buildStatement(raw, lang);
 
-    const children: any[] = [{ type: "text", value: statement.before }];
-    if (statement.url) {
-      children.push({
-        type: "element",
-        tagName: "a",
-        properties: { href: statement.url },
-        children: [{ type: "text", value: statement.name }],
-      });
-    } else {
-      children.push({ type: "text", value: statement.name });
+    const info = resolveLicense(raw);
+    const children: any[] = [];
+
+    if (info?.icons) {
+      children.push(
+        {
+          type: "element",
+          tagName: "a",
+          properties: {
+            href: info.url,
+            className: ["license-icons"],
+            ariaLabel: info.nameEn,
+          },
+          children: info.icons.map((src) => ({
+            type: "element",
+            tagName: "img",
+            properties: { src, alt: "", height: 16, width: 16 },
+          })),
+        },
+        { type: "text", value: " " },
+      );
     }
-    children.push({ type: "text", value: statement.after });
+
+    children.push(buildVariant(raw, "zh"), buildVariant(raw, "en"));
 
     const node = {
       type: "element",
