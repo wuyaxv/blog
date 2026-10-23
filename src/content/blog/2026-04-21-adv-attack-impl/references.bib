@@ -4,6 +4,16 @@
 % =============================================================================
 
 
+@misc{szegedy2014intriguingpropertiesneuralnetworks,
+      title={Intriguing properties of neural networks}, 
+      author={Christian Szegedy and Wojciech Zaremba and Ilya Sutskever and Joan Bruna and Dumitru Erhan and Ian Goodfellow and Rob Fergus},
+      year={2014},
+      eprint={1312.6199},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/1312.6199}, 
+}
+
 @misc{goodfellow2015explainingharnessingadversarialexamples,
       title={Explaining and Harnessing Adversarial Examples}, 
       author={Ian J. Goodfellow and Jonathon Shlens and Christian Szegedy},
@@ -14,14 +24,44 @@
       url={https://arxiv.org/abs/1412.6572}, 
 }
 
-@misc{szegedy2014intriguingpropertiesneuralnetworks,
-      title={Intriguing properties of neural networks}, 
-      author={Christian Szegedy and Wojciech Zaremba and Ilya Sutskever and Joan Bruna and Dumitru Erhan and Ian Goodfellow and Rob Fergus},
-      year={2014},
-      eprint={1312.6199},
+@misc{papernot2015limitationsdeeplearningadversarial,
+      title={The Limitations of Deep Learning in Adversarial Settings}, 
+      author={Nicolas Papernot and Patrick McDaniel and Somesh Jha and Matt Fredrikson and Z. Berkay Celik and Ananthram Swami},
+      year={2015},
+      eprint={1511.07528},
       archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/1312.6199}, 
+      primaryClass={cs.CR},
+      url={https://arxiv.org/abs/1511.07528}, 
+}
+
+@inproceedings{carlininicholasandwagner2017,
+    author = {Carlini, Nicholas and Wagner, David},
+    year = {2017},
+    pages = {39-57},
+    title = {Towards Evaluating the Robustness of Neural Networks},
+    doi = {10.1109/SP.2017.49}
+}
+
+@article{moosavi2016,
+    author = {Moosavi-Dezfooli, Seyed-Mohsen and Fawzi, Alhussein and Fawzi, Omar and Frossard, Pascal},
+    year = {2016},
+    pages = {},
+    title = {Universal adversarial perturbations},
+    doi = {10.48550/arXiv.1610.08401}
+}
+
+@Article{electronics11081283,
+AUTHOR = {Liang, Hongshuo and He, Erlu and Zhao, Yangyang and Jia, Zhe and Li, Hao},
+TITLE = {Adversarial Attack and Defense: A Survey},
+JOURNAL = {Electronics},
+VOLUME = {11},
+YEAR = {2022},
+NUMBER = {8},
+ARTICLE-NUMBER = {1283},
+URL = {https://www.mdpi.com/2079-9292/11/8/1283},
+ISSN = {2079-9292},
+ABSTRACT = {In recent years, artificial intelligence technology represented by deep learning has achieved remarkable results in image recognition, semantic analysis, natural language processing and other fields. In particular, deep neural networks have been widely used in different security-sensitive tasks. Fields, such as facial payment, smart medical and autonomous driving, which accelerate the construction of smart cities. Meanwhile, in order to fully unleash the potential of edge big data, there is an urgent need to push the AI frontier to the network edge. Edge AI, the combination of artificial intelligence and edge computing, supports the deployment of deep learning algorithms to edge devices that generate data, and has become a key driver of smart city development. However, the latest research shows that deep neural networks are vulnerable to attacks from adversarial example and output wrong results. This type of attack is called adversarial attack, which greatly limits the promotion of deep neural networks in tasks with extremely high security requirements. Due to the influence of adversarial attacks, researchers have also begun to pay attention to the research in the field of adversarial defense. In the game process of adversarial attacks and defense technologies, both attack and defense technologies have been developed rapidly. This article first introduces the principles and characteristics of adversarial attacks, and summarizes and analyzes the adversarial example generation methods in recent years. Then, it introduces the adversarial example defense technology in detail from the three directions of model, data, and additional network. Finally, combined with the current status of adversarial example generation and defense technology development, put forward challenges and prospects in this field.},
+DOI = {10.3390/electronics11081283}
 }
 
 @misc{zou2023universaltransferableadversarialattacks,
@@ -33,6 +73,31 @@
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2307.15043}, 
 }
+
+@article{msahli2026,
+  author={Msahli, Mounira and Bifet, Albert and Foissy, Thomas},
+  journal={IEEE Access}, 
+  title={Adversarial Attacks and Defenses for Deep Learning Models: A Comprehensive Survey}, 
+  year={2026},
+  volume={},
+  number={},
+  pages={1-1},
+  keywords={Modeling;Training;Robustness;Conferences;Machine learning;Surveys;Glass box;Machining;Threat modeling;Computers;Adversarial Examples for Deep learning Models;Adversarial Defenses;Deep Neural Networks},
+  doi={10.1109/ACCESS.2026.3734003}
+}
+
+@inproceedings{NEURIPS2019_6e923226,
+ author = {Laidlaw, Cassidy and Feizi, Soheil},
+ booktitle = {Advances in Neural Information Processing Systems},
+ editor = {H. Wallach and H. Larochelle and A. Beygelzimer and F. d\textquotesingle Alch\'{e}-Buc and E. Fox and R. Garnett},
+ pages = {},
+ publisher = {Curran Associates, Inc.},
+ title = {Functional Adversarial Attacks},
+ url = {https://proceedings.neurips.cc/paper_files/paper/2019/file/6e923226e43cd6fac7cfe1e13ad000ac-Paper.pdf},
+ volume = {32},
+ year = {2019}
+}
+
 
 @misc{nathaninkawhich,
     title = {Adversarial Example Generation},
@@ -60,3 +125,110 @@
       url={https://arxiv.org/abs/1804.00097}, 
 }
 
+@inproceedings {deepfool2016,
+author = { Moosavi-Dezfooli, Seyed-Mohsen and Fawzi, Alhussein and Frossard, Pascal },
+booktitle = { 2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR) },
+title = {{ DeepFool: A Simple and Accurate Method to Fool Deep Neural Networks }},
+year = {2016},
+volume = {},
+ISSN = {1063-6919},
+pages = {2574-2582},
+abstract = { State-of-the-art deep neural networks have achieved impressive results on many image classification tasks. However, these same architectures have been shown to be unstable to small, well sought, perturbations of the images. Despite the importance of this phenomenon, no effective methods have been proposed to accurately compute the robustness of state-of-the-art deep classifiers to such perturbations on large-scale datasets. In this paper, we fill this gap and propose the DeepFool algorithm to efficiently compute perturbations that fool deep networks, and thus reliably quantify the robustness of these classifiers. Extensive experimental results show that our approach outperforms recent methods in the task of computing adversarial perturbations and making classifiers more robust.1 },
+keywords = {Robustness;Algorithm design and analysis;Optimization;Neural networks;Level set;Computer vision;Pattern recognition},
+doi = {10.1109/CVPR.2016.282},
+url = {https://doi.ieeecomputersociety.org/10.1109/CVPR.2016.282},
+publisher = {IEEE Computer Society},
+address = {Los Alamitos, CA, USA},
+month =Jun}
+
+@misc{kurakin2017adversarialmachinelearningscale,
+      title={Adversarial Machine Learning at Scale}, 
+      author={Alexey Kurakin and Ian Goodfellow and Samy Bengio},
+      year={2017},
+      eprint={1611.01236},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/1611.01236}, 
+}
+
+@misc{madry2019deeplearningmodelsresistant,
+      title={Towards Deep Learning Models Resistant to Adversarial Attacks}, 
+      author={Aleksander Madry and Aleksandar Makelov and Ludwig Schmidt and Dimitris Tsipras and Adrian Vladu},
+      year={2019},
+      eprint={1706.06083},
+      archivePrefix={arXiv},
+      primaryClass={stat.ML},
+      url={https://arxiv.org/abs/1706.06083}, 
+}
+
+@misc{xiao2019generatingadversarialexamplesadversarial,
+      title={Generating Adversarial Examples with Adversarial Networks}, 
+      author={Chaowei Xiao and Bo Li and Jun-Yan Zhu and Warren He and Mingyan Liu and Dawn Song},
+      year={2019},
+      eprint={1801.02610},
+      archivePrefix={arXiv},
+      primaryClass={cs.CR},
+      url={https://arxiv.org/abs/1801.02610}, 
+}
+
+@misc{mao2020gaplearninggeneratetargetconditioned,
+      title={GAP++: Learning to generate target-conditioned adversarial examples}, 
+      author={Xiaofeng Mao and Yuefeng Chen and Yuhong Li and Yuan He and Hui Xue},
+      year={2020},
+      eprint={2006.05097},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2006.05097}, 
+}
+
+@misc{papernot2016distillationdefenseadversarialperturbations,
+      title={Distillation as a Defense to Adversarial Perturbations against Deep Neural Networks}, 
+      author={Nicolas Papernot and Patrick McDaniel and Xi Wu and Somesh Jha and Ananthram Swami},
+      year={2016},
+      eprint={1511.04508},
+      archivePrefix={arXiv},
+      primaryClass={cs.CR},
+      url={https://arxiv.org/abs/1511.04508}, 
+}
+
+@article{byrd1995,
+    author = {Byrd, Richard H. and Lu, Peihuang and Nocedal, Jorge and Zhu, Ciyou},
+    title = {A Limited Memory Algorithm for Bound Constrained Optimization},
+    journal = {SIAM Journal on Scientific Computing},
+    volume = {16},
+    number = {5},
+    pages = {1190-1208},
+    year = {1995},
+    doi = {10.1137/0916069},
+}
+
+@misc{kurakin2017adversarialexamplesphysicalworld,
+      title={Adversarial examples in the physical world}, 
+      author={Alexey Kurakin and Ian Goodfellow and Samy Bengio},
+      year={2017},
+      eprint={1607.02533},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/1607.02533}, 
+}
+
+@misc{radford2021learningtransferablevisualmodels,
+      title={Learning Transferable Visual Models From Natural Language Supervision}, 
+      author={Alec Radford and Jong Wook Kim and Chris Hallacy and Aditya Ramesh and Gabriel Goh and Sandhini Agarwal and Girish Sastry and Amanda Askell and Pamela Mishkin and Jack Clark and Gretchen Krueger and Ilya Sutskever},
+      year={2021},
+      eprint={2103.00020},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2103.00020}, 
+}
+
+@incollection{Goodfellow2016,
+    title={Chapter 8. Optimization For Training Deep Models},
+    booktitle={Deep Learning},
+    author={Ian Goodfellow and Yoshua Bengio and Aaron Courville},
+    publisher={MIT Press},
+    note={\url{http://www.deeplearningbook.org}},
+    pages={316},
+    url={https://www.deeplearningbook.org/contents/optimization.html},
+    year={2016}
+}
