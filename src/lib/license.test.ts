@@ -116,20 +116,41 @@ describe("buildStatement", () => {
 });
 
 describe("rehypeLicense", () => {
-  it("appends a linked declaration line for a zh post", () => {
-    const html = render("正文内容。", { license: "CC BY-NC-SA 4.0", lang: "zh" });
+  it("renders both language variants of the declaration", () => {
+    const html = render("正文内容。", { license: "CC BY-NC-SA 4.0" });
     expect(html).toContain('class="post-license"');
-    expect(html).toContain('href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans"');
+    expect(html).toContain('class="license-zh"');
+    expect(html).toContain('class="license-en"');
     expect(html).toContain("本文采用");
     expect(html).toContain("知识共享署名-非商业性使用-相同方式共享 4.0 国际许可协议");
-    expect(html).toContain("进行许可。");
+    expect(html).toContain('href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans"');
+    expect(html).toContain("This work is licensed under the");
+    expect(html).toContain("Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License");
   });
 
-  it("renders the English statement for lang: en", () => {
-    const html = render("Body text.", { license: "Apache-2.0", lang: "en" });
-    expect(html).toContain("This work is licensed under the");
+  it("renders the official CC badges, linked to the license", () => {
+    const html = render("内容。", { license: "CC BY-NC-SA 4.0" });
+    for (const icon of ["cc", "by", "nc", "sa"]) {
+      expect(html).toContain(`src="/assets/cc/${icon}.svg"`);
+    }
+    expect(html).toContain('class="license-icons"');
+    // exactly 4 icons
+    expect(html.match(/\/assets\/cc\//g)).toHaveLength(4);
+  });
+
+  it("renders CC0 badges (cc + zero)", () => {
+    const html = render("内容。", { license: "CC0 1.0" });
+    expect(html).toContain('src="/assets/cc/cc.svg"');
+    expect(html).toContain('src="/assets/cc/zero.svg"');
+    expect(html.match(/\/assets\/cc\//g)).toHaveLength(2);
+  });
+
+  it("renders no badges for non-CC licenses", () => {
+    const html = render("Body text.", { license: "Apache-2.0" });
+    expect(html).not.toContain("license-icons");
     expect(html).toContain('href="https://www.apache.org/licenses/LICENSE-2.0"');
     expect(html).toContain("Apache License 2.0");
+    expect(html).toContain("Apache 许可证 2.0");
   });
 
   it("inserts the line before the references section", () => {
@@ -158,11 +179,12 @@ describe("rehypeLicense", () => {
     expect(tree.children[1].properties.className).toContain("post-license");
   });
 
-  it("renders unknown licenses as plain text without a link", () => {
-    const html = render("内容。", { license: "Custom License 1.0", lang: "zh" });
+  it("renders unknown licenses as plain text without a link or badges", () => {
+    const html = render("内容。", { license: "Custom License 1.0" });
     expect(html).toContain('class="post-license"');
     expect(html).toContain("Custom License 1.0");
-    expect(html).not.toContain("post-license\"><a");
+    expect(html).not.toContain("license-icons");
+    expect(html).not.toContain("<a");
   });
 
   it("does nothing without a license in frontmatter", () => {

@@ -527,10 +527,13 @@ nocite:
 license: "CC BY-NC-SA 4.0"
 ```
 
-声明文章内容的许可协议。填写后，会在**正文末尾、参考文献上方**显示一行小字声明（比正文字号小），包含协议名称和指向协议原文的链接，并随文章语言自动切换中英文措辞：
+声明文章内容的许可协议。填写后，会在**正文末尾、参考文献上方**显示一行小字声明（比正文字号小），包含协议名称和指向协议原文的链接：
 
-- 中文文章：`本文采用知识共享署名-非商业性使用-相同方式共享 4.0 国际许可协议进行许可。`
-- 英文文章：`This work is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License.`
+- **中英文双语**：声明行同时携带两种文案，跟随界面语言（中/EN 切换按钮）即时切换，无需刷新
+- **CC 官方图标**：Creative Commons 系列会在文字前显示对应的官方徽章（如 CC BY-NC-SA 显示 CC、BY、NC、SA 四个圆标），图标链接到协议原文，与 CC 官网的声明方式一致；图标已缓存到本地（`public/assets/cc/`），深色模式自动反色
+
+中文界面示例：`本文采用知识共享署名-非商业性使用-相同方式共享 4.0 国际许可协议进行许可。`
+English: `This work is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License.`
 
 **支持的写法**：
 

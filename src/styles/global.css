@@ -652,6 +652,28 @@ hr {
   color: var(--accent);
 }
 
+/* CC badges: official press-kit icons, inline with the small print. */
+.post-license .license-icons {
+  display: inline-flex;
+  gap: 0.2em;
+  margin-right: 0.15em;
+  vertical-align: -0.15em;
+  text-decoration: none;
+}
+.post-license .license-icons img {
+  display: inline-block;
+  height: 1.1em;
+  width: 1.1em;
+  margin: 0;
+}
+/* Icons are white-disc/black-mark SVGs; invert them for the dark theme. */
+[data-theme="dark"] .post-license .license-icons img { filter: invert(1); }
+
+/* The declaration carries both languages; show the one matching the UI
+   language so it follows the 中/EN toggle without a reload. */
+[data-lang="zh"] .post-license .license-en { display: none; }
+[data-lang="en"] .post-license .license-zh { display: none; }
+
 @keyframes citationFlash {
   0% { background-color: #fef0c0; }
   100% { background-color: transparent; }
