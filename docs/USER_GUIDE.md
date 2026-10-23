@@ -392,6 +392,7 @@ MDX 支持直接写 HTML 标签。对于目录（TOC），系统会**自动提�
 | 7 | `toc` | `Array<{id, depth, text}>` | 否 | 自动生成 | 自定义目录，覆盖自动提取 |
 | 8 | `status` | `"publish"` \| `"draft"` | 否 | `"publish"` | 文章状态。`draft` 不会在博客列表、RSS 及详情页中出现 |
 | 9 | `nocite` | `Array<string>` | 否 | 无 | 免引用列入文末参考文献的 citekey 列表（网页/博客类资料） |
+| 10 | `license` | `string` | 否 | 无 | 内容许可声明，如 `"CC BY-NC-SA 4.0"`、`"MIT"`，以一行小字显示在正文末尾、参考文献上方 |
 
 ### 3.2 必填字段
 
@@ -519,6 +520,28 @@ nocite:
 将列出的 citekey 直接追加到文末参考文献列表（带编号，与正文引用条目混排），**无需在正文中写 `[@tag]`**。适合网页、博客、背景阅读等不方便做行内引用的资料，建议配合 `@online` 条目类型使用。详见 [引用与参考文献 — 免引用列出文献](./CITATIONS.md#免引用列出文献nocite)。
 
 > `.md` 文章也可以在正文中写 `\nocite{key1, key2}` 达到同样效果；`.mdx` 文件中 `{...}` 会被解析为 JS 表达式，因此 MDX 必须使用该 frontmatter 字段。
+
+#### `license` — 内容许可声明
+
+```yaml
+license: "CC BY-NC-SA 4.0"
+```
+
+声明文章内容的许可协议。填写后，会在**正文末尾、参考文献上方**显示一行小字声明（比正文字号小），包含协议名称和指向协议原文的链接：
+
+- **中英文双语**：声明行同时携带两种文案，跟随界面语言（中/EN 切换按钮）即时切换，无需刷新
+- **CC 官方图标**：Creative Commons 系列会在文字前显示对应的官方徽章（如 CC BY-NC-SA 显示 CC、BY、NC、SA 四个圆标），图标链接到协议原文，与 CC 官网的声明方式一致；图标已缓存到本地（`public/assets/cc/`），深色模式自动反色
+
+中文界面示例：`本文采用知识共享署名-非商业性使用-相同方式共享 4.0 国际许可协议进行许可。`
+English: `This work is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License.`
+
+**支持的写法**：
+
+- **Creative Commons 全系列**：`CC BY 4.0`、`CC BY-SA 4.0`、`CC BY-ND 4.0`、`CC BY-NC 4.0`、`CC BY-NC-SA 4.0`、`CC BY-NC-ND 4.0`（大小写与分隔符不敏感，`cc by nc sa` 也可；版本号可换 `3.0` 等），以及公有领域声明 `CC0 1.0`
+- **主流软件许可证**（SPDX 标识或常见别名）：`MIT`、`ISC`、`Apache-2.0`、`GPL-2.0` / `GPL-3.0`、`LGPL-2.1` / `LGPL-3.0`、`AGPL-3.0`、`BSD-2-Clause` / `BSD-3-Clause`、`MPL-2.0`、`EPL-2.0`、`Unlicense`
+- **其他字符串**：无法识别时按原文显示（无链接），构建时会输出警告
+
+不填写该字段则不显示声明行。各协议的简要描述与适用场景详见 [内容许可声明](./LICENSE.md)。
 
 ---
 

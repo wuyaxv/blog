@@ -24,6 +24,9 @@ const blog = defineCollection({
     // Citekeys listed here appear in the reference list without an in-text
     // citation (web pages, blog posts, background reading, ...).
     nocite: z.array(z.string()).optional(),
+    // Content license, rendered as a small-print line above the references
+    // (see src/lib/license.ts): "CC BY-NC-SA 4.0", "MIT", "Apache-2.0", ...
+    license: z.string().optional(),
   }),
 });
 
