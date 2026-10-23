@@ -202,7 +202,7 @@ Szegedy 等在三个不同模型和数据集实验设置上全部都找到了对
 
 > Note:   
 > 关于优化问题和凸性有一个非常好的 [教程](https://apxml.com/zh/courses/optimization-techniques-ml/) 可以参考。  
-> 关于拟牛顿法计算的更多细节请参考刘浩洋等人编著的[《最优化：建模、算法与理论》](https://faculty.bicmr.pku.edu.cn/~wenzw/optbook/opt1.pdf)
+> 关于拟牛顿法计算的更多细节请参考刘浩洋等人编著的[《最优化：建模、算法与理论》](https://faculty.bicmr.pku.edu.cn/~wenzw/optbook/opt1.pdf)。
 
 
 ---
