@@ -4,7 +4,7 @@ date: 2026-04-21
 tag: "tech"
 excerpt: "一些针对机器学习模型对抗攻击算法的研究和复现"
 lang: zh
-showToc: True
+showToc: False
 status: publish
 ---
 
@@ -30,7 +30,7 @@ status: publish
 威胁模型的定义如下 [@NEURIPS2019_6e923226] ：函数 $t: \mathcal{P}(\mathcal{S}) \rightarrow \mathcal{P}(\mathcal{S})$，其中 $\mathcal{S}$ 是模型可能的输入集合，$\mathcal{P}(\mathcal{S})$ 是输入的幂集。因此，攻击者的 **攻击能力** 可以被定义为将一组输入集合映射为另外一组输入，而对抗样本可被定义如下：
 
 $$
-\text{find}\\; \hat{x} \quad \text{such that}\\; \phi(\hat{x}) \neq \phi(x)\\; \text{and}\\; \hat{x} \in t(\{x\}) \\;,
+\text{find}\\;\hat{x} \\; \text{such that}\\; \phi(\hat{x}) \neq \phi(x)\\; \text{and}\\; \hat{x} \in t(\{x\}) \\;,
 $$
 
 其中 $\phi$ 是分类模型，$x$ 是原始输入，$\hat{x}$ 则是对抗样本。
@@ -68,7 +68,7 @@ $$
 1. 基于梯度的攻击，
 2. 基于优化的攻击。
 
-最早的基于优化的攻击由 [@szegedy2014intriguingpropertiesneuralnetworks] 提出，将生成对抗样本形式化为带边界约束的优化问题，并使用 L-BFGS-B [@byrd1995] 求解。这类攻击的一般性的思路是将求最小扰动形式化成一个优化问题，通过优化器不断地迭代以获取让模型错误分类的最小扰动代价。包括 L-BFGS-B、C&W、DeepFool [@deepfool2016] 等；而 FGSM 等代表的是基于梯度的攻击，通过设置 $\epsilon$，损失函数 $\mathcal{L}(\theta; x, y)$ 对输入 $x$ 求梯度 $\nabla \mathcal{L}$，让其沿着梯度方向移动，让损失增大。除了一步生成的 FGSM 外，还包括 PGD [@madry2019deeplearningmodelsresistant]、支持迭代生成的 BIM（也被称为 I-FGSM）[@kurakin2017adversarialexamplesphysicalworld] 等。
+由 [@szegedy2014intriguingpropertiesneuralnetworks] 提出的对抗样本生成是最早提出的一批针对深度神经网络攻击的方法之一，将生成对抗样本形式化为带边界约束的优化问题，并使用 L-BFGS-B [@byrd1995] 求解。这类攻击的一般性的思路是将求最小扰动形式化成一个优化问题，通过优化器不断地迭代以获取让模型错误分类的最小扰动代价。包括 L-BFGS-B、C&W、DeepFool [@deepfool2016] 等；而 FGSM 等代表的是基于梯度的攻击，通过设置 $\epsilon$，损失函数 $\mathcal{L}(\theta; x, y)$ 对输入 $x$ 求梯度 $\nabla \mathcal{L}$，让其沿着梯度方向移动，让损失增大。除了一步生成的 FGSM 外，还包括 PGD [@madry2019deeplearningmodelsresistant]、支持迭代生成的 BIM（也被称为 I-FGSM）[@kurakin2017adversarialexamplesphysicalworld] 等。
 
 除了基于梯度的和基于优化的两类主流的白盒攻击方法类型，其他的还包括基于显著性图（Saliency-based）的 JSMA [@papernot2015limitationsdeeplearningadversarial]，它不算损失梯度，而是算 Jacobian 矩阵 $\partial{Z_i}/\partial{x_j}$，找改动后对目标 logits 产生影响最大的少量像素然后逐个像素进行修改；另外一个是基于生成模型的攻击方法，如 AdvGAN [@xiao2019generatingadversarialexamplesadversarial]、GAP++ [@mao2020gaplearninggeneratetargetconditioned]。最后还有一类后面我会进行探索的是通用扰动类型攻击 UAP [@moosavi2016]，其求一个与样本无关的的单一扰动 $\delta$，加到任意的输入上都能够使得模型出错，体现的是攻击方法的泛化性。
 
@@ -103,16 +103,14 @@ $$
 牛顿法无需调整迭代的学习率，但是计算量极大，对黑塞矩阵求逆运算的复杂度为 $O(n^3)$，同时，对于不同正定性的黑塞矩阵求解的结果不一定是极小值点：
 
 | Hessian 特征值  | 曲面形状 | 驻点类型 |
-| ------------ | ------------ | :---: |
+| :------------ | :------------ | :--- |
 | 正定 | 碗状，严格凸 | **极小值点** |
 | 负定 | 拱形 | 极大值点 |
 | 不定 | 马鞍面 | 鞍点 |
 | 半正定 | 某些方向是平的（类似山谷） | - |
 | 半负定 | 类似山脊，存在一个平坦的区域 | - |
 
-相较于 SGD（$x_{k+1} = x_k - \eta \nabla_{x_k} f$，其中 $\eta$ 是学习率），牛顿法对学习步长有着更加精细化的控制。从几何上看，Hessian 矩阵捕捉到的是 $f$ 在 $x_k$ 处的曲率，梯度 $\nabla f$ 捕捉的是梯度，这两者可以告诉我们从当前点到驻点需要走的步长值，使用 Hessian 矩阵的逆矩阵乘以负梯度，可以知道对所有方向我们需要走的步长大小，在函数急剧变化的地方可以减少步长，而在函数平缓的地方增大学习步长。如果目标函数本身是一个凸函数，牛顿法可以一步找到最小值。
-
-> Note: 关于优化问题和凸性有一个非常好的 [教程](https://apxml.com/zh/courses/optimization-techniques-ml/) 可以参考。
+相较于 SGD（$x_{k+1} = x_k - \eta \nabla_{x_k} f$，其中 $\eta$ 是学习率），牛顿法对学习步长有着更加精细化的控制。从几何上看，Hessian 矩阵捕捉到的是 $f$ 在 $x_k$ 处的曲率，梯度 $\nabla f$ 捕捉的是梯度，这两者可以告诉我们从当前点到驻点需要走的步长值，使用 Hessian 矩阵的逆矩阵乘以负梯度，可以知道对所有方向我们需要走的步长大小，在函数急剧变化的地方可以减少步长，而在函数平缓的地方增大学习步长。如果目标函数本身是一个凸二次函数，牛顿法可以一步找到最小值。
 
 ### 拟牛顿法
 
@@ -200,7 +198,12 @@ $$
 
 求解 L-BFGS 的方法可以参考[这篇教程](https://apxml.com/zh/courses/optimization-techniques-ml/chapter-2-second-order-optimization-methods/l-bfgs-algorithm)。
 
-Szegedy 等在三个数据集（MNIST、ImageNet 和从 Youtube 上爬取的 1,000 张图片）上全部都找到了对抗样本，并且验证了不同架构，且在不同训练集上训练的模型发现的对抗样本存在迁移性。除此之外，作者也发现，如果将对抗样本加入到训练集中，可以提高模型对对抗样本的防御能力。L-BFGS-B 作为最早期的对抗样本生成手段，启发了大量后续基于约束优化的对抗攻击方法。
+Szegedy 等在三个不同模型和数据集实验设置上全部都找到了对抗样本。通过进一步实验，验证了不同架构，且在不同训练集上训练的模型发现的对抗样本存在迁移性。除此之外，作者也发现，如果将对抗样本加入到训练集中，可以提高模型对对抗样本的防御能力，这是对抗训练的雏形。L-BFGS-B 作为最早期的对抗样本生成手段，启发了大量后续基于约束优化的对抗攻击方法。
+
+> Note:   
+> 关于优化问题和凸性有一个非常好的 [教程](https://apxml.com/zh/courses/optimization-techniques-ml/) 可以参考。  
+> 关于拟牛顿法计算的更多细节请参考刘浩洋等人编著的[《最优化：建模、算法与理论》](https://faculty.bicmr.pku.edu.cn/~wenzw/optbook/opt1.pdf)
+
 
 ---
 
@@ -216,31 +219,25 @@ Szegedy 等在三个数据集（MNIST、ImageNet 和从 Youtube 上爬取的 1,0
 ![通过在分类为“Panda”的 ImageNet 数据集中的图像上施加扰动，可以让模型（GoogLeNet）将其错误分类为“gibbon”。图像来源：[@goodfellow2015explainingharnessingadversarialexamples] ](adv_example.png) 
 :::
 
-FGSM 沿着损失函数关于输入的梯度方向施加大小为 $\epsilon$ 的扰动来生成对抗样本。设分类器为参数化模型 $f\_\theta: \mathbb{R}^n \rightarrow \mathbb{R}^K$，对输入图像施加扰动：
-
+对于一个给定分类器 $f(\theta; x, y)$，其中 $x \in \mathbb{R}^d$ 是分类器输入，$y$ 为输出标签，$\theta$ 为分类器参数，定义其分类损失函数为 $\mathcal{L}(\theta; x, y)$。FGSM 通过对输入 $x$ 施加扰动 $\eta \in \mathbb{R}^d$，并将其约束在 $L_\infty$ 范数球中, 即 $\\|\eta\\|_\infty \le \epsilon$。对于对抗样本，要使得其产生的扰动最大，则需要对优化问题：
 $$
-\mathbf{x}_{\text{adv}} = \mathbf{x}\_{\text{clean}} + \epsilon \cdot \text{sign}(\nabla\_x \mathcal{L}(\theta; \mathbf{x}, y))
-$$
-
-其中，$\mathbf{x}\_\text{clean}$ 是测试集样本图像输入，其能够被模型正确分类，$y$ 是 ground truth 标签，$\theta$ 则是模型的参数。攻击通过计算损失函数反向传播到输入的梯度 $\nabla\_x \mathcal{L}(\theta; \mathbf{x}, y)$，使用 $\text{sign}$ 符号函数来控制扰动沿梯度方向移动，以增大损失，而不直接使用梯度以将扰动用 $\epsilon$ 严格控制在 $L\_\infty$ 范数球中：
-
-$$
-\\|x\_\text{adv} - x \\|\_\infty \le \epsilon
+\max\_{\\|\eta\\|\_\infty \le \epsilon} \mathcal{L}(\theta; x + \eta, y)
 $$
 
-攻击者的攻击目标便是在扰动幅度有限的前提下，使模型在扰动样本上的损失最大化：
+进行求解。这个优化问题一般是非凸的，无法精确求解。[@goodfellow2015explainingharnessingadversarialexamples] 的思路是，在当前样本点用一阶泰勒展开将非线性目标局部线性化，得到一个可以解析的局部线性近似：
 
 $$
-\max_{\textbf{x}'} \mathcal{L}(\theta; \mathbf{x}', y) \\,\\,\text{s.t.}\\,\\, \\|\textbf{x}'-\textbf{x}\\|_\infty \le \epsilon, x' \in [0, 1]^n
+\mathcal{L}(\theta; x + \eta, y) \approx \mathcal{L}(\theta; x, y) + \eta^\top \nabla_x \mathcal{L}(\theta; x, y)\\;,
 $$
 
-其中 $L_\infty$ 范数定义是：
+因此约束优化问题转为：
 
 $$
-\\|\mathbf{x}' - \mathbf{x} \\|\_\infty = \max\_{1 \le i \le n} |x\_i' - x\_i|
+\max_{\\|\eta\\|_\infty \le \epsilon} \eta^\top \nabla_x \mathcal{L}\\;,
 $$
 
-这个优化问题一般是非凸的，无法精确求解。[@goodfellow2015explainingharnessingadversarialexamples] 的思路是，用一阶泰勒展开将非线性目标局部线性化，得到一个可以解析求解的近似问题，但是这里我们不作证明，直接实现为使用 $\text{sign}$ 来施加扰动，具体的实现可以参考 [@goodfellow2015explainingharnessingadversarialexamples]，简单来讲，在 $\mathcal{L} \approx \mathcal{L}(x) + \eta^\top\nabla_{x}\mathcal{L}$ 的线性近似下，约束 $\\|\eta\\|_\infty \le \epsilon$ 的最优解恰好是 $\eta = \epsilon \cdot \text{sign}(\nabla_x \mathcal{L})$，FGSM 就是这个近似问题的解析最优解。
+该线性函数在 $L_\infty$ 上当 $\eta = \epsilon \text{sign}(\nabla_x \mathcal{L})$ 时有解析解。通过对输入进行一次反向传播即可获取梯度，进而计算得到扰动幅度大小，然后将其施加到输入图像 $x$ 上，注意对输入图像的边界进行控制：
+
 
 ```python
 def fgsm_attack(image, epsilon, data_grad):
@@ -340,9 +337,11 @@ def evaluate_fgsm(model, test_loader, device):
     return clean_accuracy, adversarial_accuracies, attack_success_rates, examples
 ```
 
-### 分类准确率和攻击成功率 vs Epsilon
+### 线性化失效的情况
 
-#### LeNet | MNIST
+原损失函数泰勒展开后的一阶近似的误差是 $\mathcal{O}(\\|\eta\\|^2)$，随着扰动幅度的平方而增长。对于输入样本领域，也就是当 $\epsilon$ 较小时，真实损失曲面在邻域内接近平面，FGSM 的扰动方向接近梯度方向，此时扰动效果较好，但是随着 $\epsilon$ 增大到一定程度，步长将超出线性化成立邻域。
+
+### LeNet | MNIST 实验结果
 
 :::gallery
 ![基于 MNIST 手写数据集（8bit 灰度图，28 $\times$ 28）施加扰动后在 LeNet 上的识别结果](fgsm_mnist_examples.svg)
@@ -368,11 +367,11 @@ epsilon=0.30 | Adversarial Accuracy=0.0983 | ASR=0.9008
 
 实验结果验证了 Goodfellow 等人的线性化解释，随着扰动幅度 $\epsilon$ 增大，模型在对抗样本上的准确率也相对应地下降，当 $\epsilon$ = 0.3 时，模型分类准确率已经降到 10% 以下，不过图像的扰动也变得更加容易察觉。
 
-#### CLIP | CIFAR-100
+### CLIP | CIFAR-100 实验结果
 
 除了基线的 LeNet/MNIST，我还使用 CLIP [@radford2021learningtransferablevisualmodels] 跑了一遍实验，在 GPT 的帮助下，使用 `openai/clip-vit-base-patch32` 进行 zero-shot 分类。label 是直接将 CIFAR-100 的 100 个类名填入到 "a photo of {name}" 的模板，然后用文本编码器编码得到 L2 归一化后的特征，图片则是将 32 $\times$ 32 的原始图像使用双线性插值法上采样到 224 $\times$ 224，归一化后送入图像编码器，再进行 L2 归一化。梯度是通过 100 个分类的 logits 的交叉熵损失关于原始 32 $\times$ 32 输入的梯度，logits 由图像特征与文本特征计算余弦相似度，再乘以一个可学习温度系数构成。CLIP 对超采样的图像的基线分类准确率达到 61.2%，还是挺不错的。
 
-这里有两个地方比较有意思。对于 CLIP，可以看到采用的 $\epsilon$ 的量级是远远小于使用 LeNet 在 MNIST 上实验使用的 $\epsilon$ 的，这实际上是符合 [@goodfellow2015explainingharnessingadversarialexamples] 的观点的，输入维度越高，$\eta^\top\nabla_x \mathcal{L}$ 线性积累越强。此外，观察实验结果：随着 $\epsilon$ 增加，ASR 先升后平缓有降，ACC 也相对应的先极速下降然后稍反弹。这应该可以说明此时的攻击趋近饱和，或者说扰动在 $x$ 的小邻域内有效，当 $\epsilon$ 过大的时候，会超出损失上升最快的边界。
+对于 CLIP，相同攻击效果下施加扰动的约束 $\epsilon$ 的量级远远小于 LeNet | MNIST 实验，在 [@goodfellow2015explainingharnessingadversarialexamples] 中的线性解释中提到，输入维度越高，$\eta^\top\nabla_x \mathcal{L}$ 线性积累越强。此外，观察实验结果：随着 $\epsilon$ 增加，ASR 先升后平缓有降，ACC 也相对应的先极速下降然后稍反弹。这应该可以说明此时的攻击趋近饱和，或者说扰动在 $x$ 的小邻域内有效，当 $\epsilon$ 过大的时候，会超出损失上升最快的边界。
 
 :::gallery
 ![CLIP 在 CIFAR-100 数据集上执行 FGSM 后扰动效果](clip_cifar100_fgsm_examples.svg)
@@ -399,13 +398,17 @@ epsilon=0.0627 | Adv Acc=0.1012 | ASR=0.8425
 
 #### FGSM 的攻击脆弱性来源
 
-在做 LeNet/MNIST 和 CLIP/CIFAR-100 两个实验的过程中，不难看到要产生显著攻击效果，两个实验需要进行的扰动是不同的。例如，对于 LeNet/MNIST，要使模型的 Acc 降低到 40% 以下，需要施加扰动 $\epsilon > 0.20$，而相同的目标下，CLIP/CIFAR-100 仅需要施加扰动 $\epsilon < 0.004$ 即可将 Acc 降低到 15% 以下。我想知道一个问题，之所以 CLIP 模型相较于 LeNet 如此脆弱，是由于模型参数量更大导致，还是由于输入图像数据维度过高导致的？
+在做 LeNet/MNIST 和 CLIP/CIFAR-100 两个实验的过程中，不难看到要产生显著攻击效果，两个实验需要进行的扰动是不同的。例如，对于 LeNet/MNIST，要使模型的 Acc 降低到 40% 以下，需要施加扰动 $\epsilon > 0.20$，而相同的目标下，CLIP/CIFAR-100 仅需要施加扰动 $\epsilon < 0.004$ 即可将 Acc 降低到 15% 以下。但是，之所以 CLIP 模型相较于 LeNet 如此脆弱，是由于模型参数量更大导致，还是由于输入图像数据维度过高导致的？
 
-对 CLIP 模型进行冻结，对输入图像采用不同方式进行梯度计算和扰动：1. 对 CIFAR-100 的 32 $\times$ 32 原图扰动；2. 对上采样后的图像（224 $\times$ 224）进行扰动；3. 对原图进行扰动梯度的计算，然后将其复制到上采样图像的 7 $\times$ 7 个区块施加扰动。
+对 CLIP 模型进行冻结，对输入图像采用不同方式进行梯度计算和扰动：
+
+1. 对 CIFAR-100 的 32 $\times$ 32 原图扰动；
+2. 对上采样后的图像（224 $\times$ 224）进行扰动；
+3. 对原图进行扰动梯度的计算，然后将其复制到上采样图像的 7 $\times$ 7 个区块施加扰动。
 
 Clean acc = 0.631 (n = 1,024):
 
-| $\epsilon$ | ASR (3,072 dims) (%)| ASR (150,528 dims) (%)| ASR (3,072 dims) (%)|
+| $\epsilon$ ($\times$ 1/255) | ASR (3,072 dims) (%)| ASR (150,528 dims) (%)| ASR (梯度平铺到 7 $\times$ 7，150,528 dims) (%)|
 |:---:|:---:|:---:|:---:|
 | 0.125 | 21.5 | **56.5** | 28.6 |
 | 0.25 | 38.9 | 64.7 | 45.4 |
@@ -419,75 +422,66 @@ Clean acc = 0.631 (n = 1,024):
 ![扰动空间大小对照](exp_a_asr.svg)
 :::
 
+从实验结果上看针对上采样图片进行扰动的攻击成功率显著高于另外两类扰动攻击，整体上图像左移。在 $\epsilon = 0.125/255$ 时，针对上采样图像扰动的 ASR 已经达到 56.5%，远远高于基线 21.5%。这说明针对相同模型和样本，扰动空间的维度对于对抗攻击效果有显著影响，可以证明线性解释的合理性。
+
+对于第 3 种扰动方式，其实际扰动像素同第 2 类相同，均为 224 $\times$ 224，但是对上采样图像分块分别共享同一个扰动值，独立自由度为 3,072。实验结果显示 1、3 的攻击效果存在一致性，据此初步可以判断决定扰动效果的是梯度，而不是扰动像素的量的大小。
+
 #### 线性解释
 
-在 [@goodfellow2015explainingharnessingadversarialexamples] 中对对抗样本有一个线性解释，考虑权重向量 $\mathbf{w}$ 和对抗样本 $\mathbf{x}_\text{adv} = \mathbf{x}_\text{clean} + \delta$ 的点积：
+[@goodfellow2015explainingharnessingadversarialexamples] 用线性解释分析了对输入进行微小扰动会导致输出偏移的原因。考虑权重向量 $\mathbf{w}$ 和对抗样本 $x\_\text{adv} = x\_\text{clean} + \delta$ 的点积：
 
 $$
-\mathbf{w}^\top \mathbf{x}\_\text{adv} =  \mathbf{w}^\top \mathbf{x}\_\text{clean} + \mathbf{w}^\top \delta
+\mathbf{w}^\top x\_\text{adv} =  \mathbf{w}^\top x\_\text{clean} + \mathbf{w}^\top \delta
 $$
 
-对抗扰动会以 $\mathbf{w}^\top \delta$ 的程度增加，从形式上看，对于输入维度较大的模型，施加微小扰动也会产生较高的线性积累，其最大值为 $\epsilon \\|\mathbf{w}\\|\_1$。
+其中 $x, \delta \in \mathbb{R}^d$。对抗扰动会以 $\mathbf{w}^\top \delta$ 的程度增加，从形式上看，对于输入维度较大的模型，施加微小扰动也会产生较高的线性积累，其最大值为 $\epsilon \\|\mathbf{w}\\|\_1$。
 
-设计一个实验使用余量逐个样本求解，定义模型输出 logits 余量如下：
-
-$$
-m(\mathbf{x}) = \mathbf{z}\_y - \max\_{k \ne y} \mathbf{z}\_k
-$$
-
-其中 $\mathbf{z}\_y$ 表示正确样本分类所需要的 logits，$\max\_{k \ne y} \mathbf{z}\_k$ 表示分类错误标签的最小扰动得到的 logits 输出。$\max\_{k \ne y}{\mathbf{z}\_k} $ 不可微分，因此在实际计算过程中，考虑将 $\max_{k \ne y} \mathbf{z}\_k$ 修改为 $\mathbf{z}^\ast_k = \argmax\_{k \ne y}{ \mathbf{z}\_k}$ 。此时有：
+设计一个实验使用余量逐个样本求解进行验证线性解释。首先定义模型输出 logits 余量如下：
 
 $$
-m(\mathbf{x}) = \mathbf{z}\_y - \mathbf{z}^\ast_k \\;,
+m(x) = z\_y - \max\_{k \ne y} z\_k
+$$
+
+其中 $z\_y$ 表示正确样本分类所需要的 logits，$\max\_{k \ne y} z\_k$ 表示其余标签的最大 logits 输出。$\max\_{k \ne y}{z\_k} $ 不可微分，但基于 Danskin 定理，在实际计算过程中，考虑取 $k^\ast = \arg\max_{k \ne y} z\_k(x)$ ，再对函数 $m(x) = z\_y - z\_{k^\ast}$ 求梯度。因此要求解的目标约束优化问题为：
+
+$$
+\max_{\\|\delta\\|_\infty \le \epsilon} m(x + \delta)\\;,
 $$
 
 在 clean 点附近对余量做一阶泰勒展开：
 
 $$
-m(\mathbf{x} + \delta) \approx m(\mathbf{x}) + \nabla_x m^\top \delta\\;,
+m(x + \delta) \approx m(x) + \delta^\top \nabla_x m\\;,
 $$
 
-考虑余量最大时，此时即求：
+攻击者在扰动预算 $\\|\delta\\|\_\infty \le \epsilon$ 内希望余量尽可能小，当 $\delta = -\epsilon \cdot \text{sign}(\nabla\_x m)$ 时，此时取 $m$ 的负梯度方向进行扰动，余量取到最小：
 
 $$
-\begin{aligned}
-&\max \nabla_x m^\top \\\\
-&\text{s.t.}\\; \\|\delta\\|_\infty \le \epsilon\\;,
-\end{aligned}
+\min\_{\\|\delta\\|\_\infty \le \epsilon} m(x + \delta) \approx m(x) - \epsilon\\,\\|\nabla_x m\\|_1\\;,
 $$
 
-$$
-\nabla_x m^\top \delta= \sum_{i=1}^{n} (\nabla_x m)^{(i)} \delta^{(i)}\\;,
-$$
-
-当 $\delta = -\epsilon \text{sign}(\nabla_x m)$ 时：
+令最坏情况下的余量为 0，可以反解出越过决策边界所需的临界扰动大小：
 
 $$
-\begin{aligned}
--\nabla_x m^\top \delta  &= \epsilon \sum_{i=1}{n} \left| \nabla_x m\right| \\\\
-                        &= \epsilon \\|\nabla_x m^\top \\|_1 \\;,
-\end{aligned}
+\epsilon^\ast = \frac{m(\mathbf{x})}{\\|\nabla_x m \\|_1}\\;.
 $$
 
-因此，当扰动位于决策余量的边界时：
+从公式上看，影响单样本脆弱性的主要有两个因子。分子 $m$ 是决策余量，分母 $\\|\nabla_x m\\|_1$ 是余量梯度的 $L_1$ 范数。决策余量越小，模型越脆弱。而从余量梯度范数分析，若维度数增大，模型也会更加脆弱。
 
-$$
-m(\mathbf{x}+\delta) = m(\mathbf{x}) - \epsilon \\|\nabla_x  m^\top \\|_1\\;,
-$$
-
-可以得到此时的扰动边界为：
-
-$$
-\epsilon^\ast = \frac{m(\mathbf{x})}{\\|\nabla_x m^\top \\|_1}
-$$
-
-实验设置上，选择 CLIP/CIFAR-100 和 LeNet/MNIST 在全量图像上进行对抗扰动的线性查找。首先根据 [@goodfellow2015explainingharnessingadversarialexamples] 的线性解释，使用上述余量大小对扰动余量进行预测 $\epsilon^\ast_\text{pred}$ ，然后使用二分查找法对真实余量进行查找 $\epsilon_\text{true}$，然后对两者进行相关性比较，得到如下结果。
+实验设置上，选择 CLIP/CIFAR-100 和 LeNet/MNIST 在全量图像上进行对抗扰动的线性查找。首先根据 [@goodfellow2015explainingharnessingadversarialexamples] 的线性解释，使用上述余量计算公式对扰动余量进行预测 $\epsilon_\text{pred}$ ，对于实际扰动余量可以通过向量化二分搜索法在 $[0, 255]$ 上进行查找 $\epsilon \times 255$，记搜索结果为 $\epsilon_\text{true}$，然后对两者进行相关性比较，得到如下结果。
 
 :::gallery
-![CLIP/MNIST 上扰动余量的预测结果](exp_b_scatter_clip.svg)![LeNet/MNIST 上扰动余量的预测结果](exp_b_scatter_lenet.svg)
+![CLIP/CIFAR-100 上扰动余量的预测结果](exp_b_scatter_clip.svg)![LeNet/MNIST 上扰动余量的预测结果](exp_b_scatter_lenet.svg)
 :::
 
-通过分析实验结果可知，在 $\epsilon$ 扰动较小的情况下，扰动余量的预测值与二分查找得到的真实余量有极高的拟合度，而对于超出余量边界的 $\epsilon$ 存在偏移。
+|模型|$\log_r$ (全部)|$\log_r$ (小 $\epsilon$ 半区)| 半区拟合斜率 | $\epsilon_\text{true}/\epsilon_\text{pred}$ 中位比|
+|:---|:---:|:---:|:---:|:---:|
+|CLIP/CIFAR-100|0.762|**0.969**|0.94|1.09|
+|LeNet/MNIST|26|0.881|0.931|1.05|2.10|
+
+对于 CLIP 的小 $\epsilon$ 半区 $\log_r$ 达到 0.969，拟合斜率为 0.94，因此预测值和真实边界高度重合。这些样本本身离决策边界很近，因此线性近似后计算的预测余量能够很好覆盖 clean 样本点到预测边界的路径。因此可以证明原论文的线性解释是合理且有效的。而对于全部 $\epsilon$ 区域样本的决策边界显著高于预测值，此时 $\log_r$ 为 0.762，这是因为对于高 $\epsilon$ 采用线性近似失效。这说明 FGSM 在一定程度上通过线性近似可以有效求解对抗样本，但是效果对于扰动余量较高的样本逐渐失效。
+
+而对于 LeNet，其真实余量和预测值中位数比值为 2.10，但半区拟合斜率为 1.05，这是由于二分搜索基于输入梯度计算方向和余量梯度计算方向存在差异导致的。不过，通过上面的分析，也可以知道，仅对余量进行计算也可以实现 FGSM 类似效果。
 
 ### 结论
 
