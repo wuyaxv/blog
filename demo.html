@@ -67,6 +67,12 @@
 
 html { font-size: 16px; -webkit-text-size-adjust: 100%; }
 
+/* Never let the page itself scroll horizontally (see global.css). */
+html, body { overflow-x: hidden; }
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
+}
+
 body {
   font-family: var(--font-body);
   font-weight: 400;
@@ -198,6 +204,10 @@ code { font-family: "IBM Plex Mono", "SF Mono", Consolas, monospace; font-size: 
 .syn-built { color: var(--syn-built); }
 
 table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.8125rem; }
+/* Tables wider than the text column scroll inside .table-scroll (see
+   src/lib/table.ts) instead of stretching the page. */
+.table-scroll { overflow-x: auto; margin: 1rem 0; }
+.table-scroll > table { margin: 0; }
 th, td { padding: 0.4rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
 th { font-weight: 500; color: var(--text-secondary); }
 
@@ -214,6 +224,33 @@ blockquote {
   background: var(--code-bg); border: 1px solid var(--border);
   display: flex; align-items: center; justify-content: center;
   color: var(--text-tertiary); font-size: 0.75rem; margin: 1rem auto;
+}
+
+/* Print: academic-paper export (mirrors src/styles/global.css). */
+@page { size: A4; margin: 2.5cm 2.4cm; }
+@media print {
+  html, body { overflow: visible !important; }
+  .table-scroll, pre, .katex-display { overflow: visible !important; }
+  html { background: #fff; }
+  body {
+    background: #fff; color: #000;
+    font-family: "Times New Roman", "SimSun", "Songti SC", "STSong", serif;
+    font-size: 10.5pt; line-height: 1.65;
+  }
+  *, *::before, *::after {
+    color: #000 !important; background: transparent !important;
+    border-color: #000 !important; box-shadow: none !important; text-shadow: none !important;
+  }
+  .toc, .toggles, .menu-btn, .site-footer, .copy-btn { display: none !important; }
+  hr { display: none !important; }
+  a, a:hover { color: #000 !important; background: none !important; text-decoration: none; }
+  table { font-size: 9.5pt; border-top: 1pt solid #000 !important; border-bottom: 1pt solid #000 !important; }
+  thead tr { border-bottom: 0.5pt solid #000 !important; }
+  th, td { border-bottom: none !important; padding: 3pt 7pt; }
+  code, pre { font-family: "Courier New", Courier, monospace; }
+  pre { border: none !important; padding: 0.4em 0; font-size: 9pt; white-space: pre-wrap !important; word-break: break-word !important; }
+  blockquote { border-left: 0.5pt solid #000 !important; }
+  table, tr, figure, pre, img, blockquote { break-inside: avoid; }
 }
 
 .site-footer { margin-top: auto; }
@@ -364,6 +401,7 @@ $ <span class="syn-built">trace-cmd</span> report trace.dat | \
 </pre>
       <h2 id="summary">总结</h2>
       <p>本次排查使用的工具对比：</p>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>工具</th><th>适用场景</th><th>性能开销</th></tr></thead>
         <tbody>
@@ -373,6 +411,7 @@ $ <span class="syn-built">trace-cmd</span> report trace.dat | \
           <tr><td>BPF / bpftrace</td><td>动态追踪</td><td>低</td></tr>
         </tbody>
       </table>
+      </div>
       <blockquote><p>调试内核问题需要耐心和系统性的方法。先用低开销工具缩小范围，再深入可疑路径。</p></blockquote>
     </article>
   </div>

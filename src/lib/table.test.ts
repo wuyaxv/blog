@@ -16,6 +16,18 @@ function render(markdown: string): string {
   return toHtml(tree as any);
 }
 
+// Mirrors Astro's pipeline, which keeps raw HTML (hand-written tags in
+// markdown) as raw hast nodes instead of dropping them.
+function renderWithRawHtml(markdown: string, plugins = [rehypeTableScroll]): string {
+  let processor = unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkRehype, { allowDangerousHtml: true });
+  for (const plugin of plugins) processor = processor.use(plugin);
+  const tree = processor.runSync(processor.parse(markdown));
+  return toHtml(tree as any, { allowDangerousHtml: true });
+}
+
 const TABLE_MD = `
 | A | B |
 |:--|--:|
@@ -51,5 +63,35 @@ describe("rehypeTableScroll", () => {
     const html = render("Some `code` in a paragraph.");
     expect(html).not.toContain("table-scroll");
     expect(html).toContain("<p>Some <code>code</code> in a paragraph.</p>");
+  });
+
+  it("wraps a raw HTML table that bypasses markdown parsing", () => {
+    const html = renderWithRawHtml(
+      'Before.\n\n<table>\n  <tr><td>a</td></tr>\n</table>\n\nAfter.',
+    );
+    expect(html).toContain('<div class="table-scroll"><table>');
+    expect(html).toContain("</table></div>");
+  });
+
+  it("wraps each raw table separately when one block holds several", () => {
+    const html = renderWithRawHtml(
+      "<table>\n  <tr><td>1</td></tr>\n</table>\n<p>between</p>\n<table>\n  <tr><td>2</td></tr>\n</table>",
+    );
+    expect(html.match(/class="table-scroll"/g)).toHaveLength(2);
+    expect(html).toContain("<p>between</p>");
+  });
+
+  it("does not double-wrap raw tables when run twice", () => {
+    const html = renderWithRawHtml(
+      "<table>\n  <tr><td>a</td></tr>\n</table>",
+      [rehypeTableScroll, rehypeTableScroll],
+    );
+    expect(html.match(/class="table-scroll"/g)).toHaveLength(1);
+  });
+
+  it("leaves raw HTML without tables untouched", () => {
+    const html = renderWithRawHtml('<div class="note">hi</div>');
+    expect(html).not.toContain("table-scroll");
+    expect(html).toContain('<div class="note">hi</div>');
   });
 });

@@ -78,6 +78,19 @@ const jsonLd = {
 <script>
   import mermaid from "mermaid";
 
+  // Safety net: wrap any post-content table the build-time plugin could not
+  // see (e.g. JSX tables in MDX) so it scrolls inside its own box instead of
+  // overflowing the page on narrow screens.
+  for (const table of document.querySelectorAll<HTMLTableElement>(
+    ".post-content table",
+  )) {
+    if (table.parentElement?.classList.contains("table-scroll")) continue;
+    const wrapper = document.createElement("div");
+    wrapper.className = "table-scroll";
+    table.before(wrapper);
+    wrapper.appendChild(table);
+  }
+
   // Original diagram sources, captured before the first render so diagrams
   // can be re-rendered from scratch when the site theme changes.
   let mermaidSources: string[] = [];
