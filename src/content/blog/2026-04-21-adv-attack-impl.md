@@ -5,6 +5,7 @@ tag: "tech"
 excerpt: "一些针对机器学习模型对抗攻击算法的研究和复现"
 lang: zh
 showToc: False
+license: "CC BY-NC 4.0"
 status: publish
 ---
 
@@ -68,7 +69,7 @@ $$
 1. 基于梯度的攻击，
 2. 基于优化的攻击。
 
-由 [@szegedy2014intriguingpropertiesneuralnetworks] 提出的对抗样本生成是最早提出的一批针对深度神经网络攻击的方法之一，将生成对抗样本形式化为带边界约束的优化问题，并使用 L-BFGS-B [@byrd1995] 求解。这类攻击的一般性的思路是将求最小扰动形式化成一个优化问题，通过优化器不断地迭代以获取让模型错误分类的最小扰动代价。包括 L-BFGS-B、C&W、DeepFool [@deepfool2016] 等；而 FGSM 等代表的是基于梯度的攻击，通过设置 $\epsilon$，损失函数 $\mathcal{L}(\theta; x, y)$ 对输入 $x$ 求梯度 $\nabla \mathcal{L}$，让其沿着梯度方向移动，让损失增大。除了一步生成的 FGSM 外，还包括 PGD [@madry2019deeplearningmodelsresistant]、支持迭代生成的 BIM（也被称为 I-FGSM）[@kurakin2017adversarialexamplesphysicalworld] 等。
+由 [@szegedy2014intriguingpropertiesneuralnetworks] 提出的对抗样本生成是最早提出的一批针对深度神经网络攻击的方法之一，将生成对抗样本形式化为带边界约束的优化问题，并使用 L-BFGS-B [@byrd1995] 求解。这类攻击的一般性的思路是将求最小扰动形式化成一个优化问题，通过优化器不断地迭代以获取让模型错误分类的最小扰动代价。包括 L-BFGS-B、C&W、DeepFool [@deepfool2016] 等；而 FGSM 等代表的是基于梯度的攻击，通过设置 $\epsilon$，损失函数 $\mathcal{L}(\theta; x, y)$ 对输入 $x$ 求梯度 $\nabla \mathcal{L}$，让其沿着梯度方向移动，让损失增大。除了一步生成的 FGSM 外，还包括多步迭代生成的 PGD [@madry2019deeplearningmodelsresistant]、以及 BIM（也被称为 I-FGSM）[@kurakin2017adversarialexamplesphysicalworld] 等。
 
 除了基于梯度的和基于优化的两类主流的白盒攻击方法类型，其他的还包括基于显著性图（Saliency-based）的 JSMA [@papernot2015limitationsdeeplearningadversarial]，它不算损失梯度，而是算 Jacobian 矩阵 $\partial{Z_i}/\partial{x_j}$，找改动后对目标 logits 产生影响最大的少量像素然后逐个像素进行修改；另外一个是基于生成模型的攻击方法，如 AdvGAN [@xiao2019generatingadversarialexamplesadversarial]、GAP++ [@mao2020gaplearninggeneratetargetconditioned]。最后还有一类后面我会进行探索的是通用扰动类型攻击 UAP [@moosavi2016]，其求一个与样本无关的的单一扰动 $\delta$，加到任意的输入上都能够使得模型出错，体现的是攻击方法的泛化性。
 
@@ -202,7 +203,7 @@ Szegedy 等在三个不同模型和数据集实验设置上全部都找到了对
 
 > Note:   
 > 关于优化问题和凸性有一个非常好的 [教程](https://apxml.com/zh/courses/optimization-techniques-ml/) 可以参考。  
-> 关于拟牛顿法计算的更多细节请参考刘浩洋等人编著的[《最优化：建模、算法与理论》](https://faculty.bicmr.pku.edu.cn/~wenzw/optbook/opt1.pdf)
+> 关于拟牛顿法计算的更多细节请参考刘浩洋等人编著的[《最优化：建模、算法与理论》](https://faculty.bicmr.pku.edu.cn/~wenzw/optbook/opt1.pdf)。
 
 
 ---
@@ -442,7 +443,7 @@ $$
 m(x) = z\_y - \max\_{k \ne y} z\_k
 $$
 
-其中 $z\_y$ 表示正确样本分类所需要的 logits，$\max\_{k \ne y} z\_k$ 表示其余标签的最大 logits 输出。$\max\_{k \ne y}{z\_k} $ 不可微分，但基于 Danskin 定理，在实际计算过程中，考虑取 $k^\ast = \arg\max_{k \ne y} z\_k(x)$ ，再对函数 $m(x) = z\_y - z\_{k^\ast}$ 求梯度。因此要求解的目标约束优化问题为：
+其中 $z\_y$ 表示正确样本分类所需要的 logits，$\max\_{k \ne y} z\_k$ 表示其余标签的最大 logits 输出。$\max\_{k \ne y}{z\_k} $ 不可微分，但基于 [Danskin](https://en.wikipedia.org/wiki/Danskin%27s_theorem) 定理，在实际计算过程中，考虑取 $k^\ast = \arg\max_{k \ne y} z\_k(x)$ ，再对函数 $m(x) = z\_y - z\_{k^\ast}$ 求梯度。因此要求解的目标约束优化问题为：
 
 $$
 \max_{\\|\delta\\|_\infty \le \epsilon} m(x + \delta)\\;,
@@ -487,6 +488,65 @@ $$
 
 FGSM 通过牺牲了最小扰动来换取对抗样本生成速度，设置 $\epsilon$ 来固定化扰动的幅度，仅仅使用 $\text{sign}$ 来确定扰动的方向，仅仅只需要一次反向传播计算关于输入的梯度即可生成对抗样本，计算成本极低。FGSM 可以用于对抗训练样本的大规模快速生成，这是它的优势，而在攻击上相较于 L-BFGS-B 没有这么精细，攻击的效果有限，且扰动的特征更明显。
 
+---
+
+## 投影梯度下降（PGD）
+
+[@madry2019deeplearningmodelsresistant] 在论文开头提出“如何训练出能够对对抗输入鲁棒的神经网络”：
+
+> How can we train deep neural networks that are robust to adversarial inputs?
+
+并将鲁棒训练定义为一个鞍点（min-max）优化问题 [@Wald1945StatisticalDF]：
+
+$$
+\min\_\theta (\rho(\theta))\quad \text{where}\quad \rho(\theta) = \mathbb{E}\_{(x, y) \sim \mathcal{D}} \left[\max\_{\delta \in \mathcal{S}} \mathcal{L}(\theta; x + \delta, y)\right]\\;,
+$$
+
+其中 $\mathcal{D}$ 表示真实世界中数据的联合分布。这个公式可以看作两个部分：内层 $\max_{\delta \in \mathcal{S}}$（参考 [FGSM](#对抗样本生成)）表示在允许的扰动集合 $\mathcal{S}$ 内找到让损失最大化的扰动，外层则通过调整模型参数 $\theta$，使得“对抗损失”的期望最小。这个问题是无法直接计算的，更不可能直接优化，因为我们不可能获取真实世界的所有样本，所以只能够使用训练样本进行训练。
+
+### FGSM 的 PGD 迭代变体
+
+[@goodfellow2015explainingharnessingadversarialexamples] 提出的 FGSM 是一个一阶优化求解的扰动生成方法，其生成一个 $L_\infty$ 约束的对抗扰动并计算对抗样本：
+
+$$
+x_\text{adv} = x + \epsilon \text{sign}(\nabla_x \mathcal{L}(\theta; x, y))\\;,
+$$
+
+FGSM 并不是一个精细的对抗样本生成器，而是非线性函数的一阶线性近似，因此可以使用一个多步的迭代变体，即 BIM[@kurakin2017adversarialexamplesphysicalworld]，[@madry2019deeplearningmodelsresistant] 在此基础上引入随机初始化，在 $x$ 附近的扰动球内均匀取一个起点，并将其确立为内层最大化问题的标准一阶求解器，即对负损失函数做[投影梯度下降（PGD）](https://apxml.com/zh/courses/optimization-techniques-ml/chapter-7-advanced-specialized-optimization/projected-gradient-methods)进行优化：
+
+$$
+x^{t+1} = \prod_{x + \mathcal{S}}(x^t + \alpha \text{sign}(\nabla_x \mathcal{L}(\theta; x^t, y)))\\;.
+$$
+
+这里的投影 $\prod_{x+\mathcal{s}}$ 是很好算的，即将左边逐个坐标截断 $[x_i - \epsilon, x_i + \epsilon]$ 然后对像素进行 clamp 到合法范围。为了方便起见在这里留几个投影截断的例子。对于点 $z$，有：
+
+|可行域|投影公式|
+|:---|:---|
+|$L_2$ 球 $\|\|x\|\|_2 \le r$| $z \cdot \min\left(1, \frac{r}{\|\|z\|\|_2}\right)$|
+|$L_\infty$ 球 $\|\|x\|\|_\infty \le \epsilon$| 截断到 $[-\epsilon, \epsilon]$|
+|盒约束 $a_i \le x_i \le b_i$| 直接截断到 $[a_i, b_i]$|
+
+PGD 迭代参数有两个，一个是步长 $\alpha$，一个是迭代次数 $T$。假设 $T$ = 1，步长取 $\alpha$ = $\epsilon$，从当前点 $x$ 直接出发：
+
+$$
+x_1 = \prod_{x+\mathcal{S}}(x + \epsilon \text{sign}(\nabla_x \mathcal{L}(\theta; x, y)))\\;,
+$$
+
+由于 $x + \epsilon \text{sign}(\nabla_x \mathcal{L})$ 的每个坐标恰好在 $L_\infty$ 边界上，此时 PGD 算法退化为 FGSM，因此 FGSM 实际上是 PGD 的一个特例。
+
+### FGSM vs PGD
+
+:::gallery[PGD 和 FGSM 在 LeNet/MNIST 和 CLIP/CIFAR-100 攻击实验结果]
+![](pgd-lenet-mnist-1-asr.svg)![](pgd-lenet-mnist-1-acc.svg)![](pgd-clip-cifar100-1-asr.svg)![](pgd-clip-cifar100-1-acc.svg)  
+
+![](pgd-lenet-mnist-5-asr.svg)![](pgd-lenet-mnist-5-acc.svg)![](pgd-clip-cifar100-5-asr.svg)![](pgd-clip-cifar100-5-acc.svg)
+
+![](pgd-lenet-mnist-10-asr.svg)![](pgd-lenet-mnist-10-acc.svg)![](pgd-clip-cifar100-10-asr.svg)![](pgd-clip-cifar100-10-acc.svg)
+
+![](pgd-lenet-mnist-20-asr.svg)![](pgd-lenet-mnist-20-acc.svg)![](pgd-clip-cifar100-20-asr.svg)![](pgd-clip-cifar100-20-acc.svg)
+
+![](pgd-lenet-mnist-40-asr.svg)![](pgd-lenet-mnist-40-acc.svg)![](pgd-clip-cifar100-40-asr.svg)![](pgd-clip-cifar100-40-acc.svg)
+:::
 ---
 
 ## Carlini & Wagner（C&W）攻击
