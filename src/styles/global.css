@@ -150,7 +150,7 @@ figure.gallery { margin: 1.25rem auto; }
 .gallery-item { flex: 1 1 0; min-width: 0; margin: 0; }
 .gallery-item img { margin: 0 auto; }
 .gallery figcaption {
-  font-size: 0.813rem; color: var(--text-tertiary);
+  font-size: 0.75rem; color: var(--text-tertiary);
   text-align: center; line-height: 1.5;
 }
 .gallery-item figcaption { margin-top: 0.5rem; }
@@ -706,12 +706,11 @@ hr {
 
   .post-layout, .content-container { max-width: none; margin: 0; padding: 0; }
 
-  /* Centred title block, paper-style. */
+  /* Centred title block, paper-style. Date and tag do not print. */
   .post-header { border-bottom: none !important; text-align: center; margin-bottom: 1.4em; padding-bottom: 0; }
+  .post-header .post-meta { display: none !important; }
   .post-title-row { display: block; }
   .post-title-row h1 { font-size: 17pt; margin: 0.2em 0; }
-  .post-meta { justify-content: center; gap: 1.2em; margin-bottom: 0.3em; }
-  .post-date, .post-tag { font-size: 9.5pt; }
 
   h1, h2, h3, h4, h5, h6 { break-after: avoid; }
   h1 { font-size: 15pt; margin: 1.4em 0 0.6em; }
@@ -750,6 +749,9 @@ hr {
   /* Images keep the blog layout; always print the light variant. */
   .theme-image img.theme-light { display: block !important; }
   .theme-image img.theme-dark { display: none !important; }
+
+  /* Figure captions sit a step below the 10.5pt body, as in papers. */
+  .gallery figcaption { font-size: 9pt; }
 
   .img-placeholder { border: 0.5pt solid #000 !important; }
 
