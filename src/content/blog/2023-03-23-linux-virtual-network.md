@@ -1,8 +1,8 @@
 ---
-title: "杂谈：Linux 网络虚拟化"
+title: "杂谈：Linux 网络"
 date: 2023-03-23
 tag: "tech"
-excerpt: "网桥、虚拟网卡和 VLAN"
+excerpt: "网桥、虚拟网卡、VLAN/VXLAN 与 Netfilter"
 lang: zh
 showToc: true
 status: publish
@@ -19,7 +19,7 @@ Linux 内核网络功能实现基于 TCP/IP 协议栈的四层模型架构，通
 - **Socket**：是 Linux 开放给用户态程序的网络接口，用于用户程序和内核空间网络协议栈进行通信；
 - **TCP/IP**：网络协议栈；
 - **Device**：网络设备。这是Linux内核中对物理链路层设备的一种抽象，它是操作系统实现同物理设备通信的借口，其可能直接同真实物理硬件设备相关联，也有可能是一段程序（如虚拟网卡、TUN/TAP等）。Wireshark、tcpdump 等工具工作在该层；
-- **Driver**：网卡驱动程序。对于接收数据，其工作一般是网卡接受数据包，然后通过Driver将数据通过DMA复制到内存环回空间（一种内部缓冲区），然后调用终端处理机制送入CPU进行处理。
+- **Driver**：网卡驱动程序。对于接收数据，其工作一般是网卡接受数据包，然后通过Driver将数据通过DMA复制到环型缓冲区，然后调用终端处理机制送入CPU进行处理。
 
 ---
 
@@ -48,7 +48,7 @@ Linux 网桥是一种通过 Linux 网络虚拟化技术实现的虚拟交换机�
 
 使用 Proxmox Virtual Environment 的时候，总会对网桥如何知道和网关通信感到奇怪。网桥明明是一个虚拟交换机设备，但是它可以被赋予 IP 地址，还知道和默认网关通信（它自己又不是物理网卡），怎么做到的？
 
-首先，在 PVE 安装的时候，默认的网桥是 vmbr0，安装时会给它定义一个静态 IP 地址。Linux 会将网桥设置为默认网关，也就是给它分配定义的静态 IP 地址，然后将默认路由指向该网桥。
+首先，在 PVE 安装的时候，默认的网桥是 vmbr0，安装时会给它定义一个静态 IP 地址。Linux 会将网桥接口地址设置为默认网关，也就是给它分配定义的静态 IP 地址，然后将默认路由指向该网桥。
 
 ```
 root@pve-dom:~# ip route ls
@@ -139,7 +139,7 @@ TUN/TAP 设备对应的字符设备文件为 `/dev/net/tun`。当用户空间程
 ### 一个TUN设备构建VPN的例子
 
 1. 首先，一个普通的用户程序发起网络请求，此时将默认路由设置为 `tun0` 设备。
-2. `tun0` 设备的字符设备文件 `/dev/net/tun0` 由 VPN 程序打开。因此 VPN 会读取用户发送的网络数据包，并进行封装加密。
+2. tun0 设备的字符设备文件 `/dev/net/tun` 由 VPN 程序打开。因此 VPN 会读取用户发送的网络数据包，并进行封装加密。
 3. 经过VPN封装后的数据再次被写入网络栈，这次通过 `eth0` （物理网卡）发送到目标网络
 
 ---
@@ -257,9 +257,9 @@ PING 10.20.0.3 (10.20.0.3) 56(84) bytes of data.
 3 packets transmitted, 3 received, 0% packet loss, time 2038ms
 rtt min/avg/max/mdev = 0.025/0.031/0.038/0.005 ms
 root@debian:/home/wuyaxu#
+```
 
-==================================================================================
-
+```
 root@debian:/home/wuyaxu# ip netns exec ns3 tcpdump -nvi veth-ns3 icmp tcpdump: listening on veth-ns3, link-type EN10MB (Ethernet), snapshot length 262144 bytes
 ^C16:22:20.258956 IP (tos 0x0, ttl 64, id 37378, offset 0, flags [DF], proto ICMP (1), length 84)
 10.20.0.1 > 10.20.0.3: ICMP echo request, id 2347, seq 1, length 64
@@ -306,7 +306,7 @@ VLAN 的核心思想，是通过在报文中添加 VLAN 信息来实现给报文
 
 VLAN 标签划分必须遵从如下格式
 
-- TPID（16bit）：标签协议标识符（Tag Protocol Identifier，TPID），其数值被设定在 0x8100，用以辨别某个 IEEE 802.1Q 的帧为”已被注册的“。
+- TPID（16bit）：标签协议标识符（Tag Protocol Identifier，TPID），其数值被设定在 0x8100，用以辨别某个 IEEE 802.1Q 的帧是否已经被搭上 802.1Q 标签。
 - PCP（3bit）：优先权码点（Priority Code Point，PCP）：根据用途对报文进行优先权标记（比如 VoIP 报文一般会被标记高优先权，因此可能会被优先处理和传输）。
 - CFI（1bit）：标准格式指示（Canonical Format Indicator，CFI）：`=0` 表示 MAC 地址是标准格式；`=1` 表示 MAC 非标准格式。主要用于以太网和令牌环网兼容。
 - **VID**（12bit）：虚拟局域网标识符（VLAN Identifier，VID）：12 位的域，因此可以划分 4096 个独立的广播域。但是其中部分域的值保留为特定目的。0x000 是保留值，用于表示帧不属于任何一个 VLAN，此时 802.1Q 标签仅仅表示优先权。0xFFF 也是保留值。因此，VLAN ID 的有效取值范围为1～4094。
@@ -379,7 +379,7 @@ iptables 预定了一系列预制行为：
 - `ACCEPT`：同意数据包通过，继续执行后续的规则。
 - `JUMP`：跳转到其他用户自定义的链继续执行
 - `REDIRECT`：在本机做端口映射。
-- `MASQUERADE`：地址伪装，自动用修改源或目标的 IP 地址来做 NAT。
+- `MASQUERADE`：地址伪装，自动用修改源 IP 地址来做 NAT。
 - `LOG`：在 `/var/log/messages` 文件中记录日志信息。
 
 #### 内置规则表
@@ -434,5 +434,5 @@ iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 8000 -j DNAT --to-destinati
 **SNAT（Source NAT）** 主要用于将内部网络中的源IP地址转换为公共网络可路由的IP地址。一般在 iptables 中可以通过 `-j SNAT --to-source <外部IP>` 实现，但是也可以通过 `-j MASQUERADE` 实现动态 IP 地址转换。
 
 ```
-iptables -L nat -A POSTROUTING -o eth0 -s 192.168.6.10/24 -j SNAT --to-source 219.31.44.21
+iptables -t nat -A POSTROUTING -o eth0 -s 192.168.6.10/24 -j SNAT --to-source 219.31.44.21
 ```

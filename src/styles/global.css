@@ -104,7 +104,17 @@ body {
   display: flex;
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+}
+
+/* The page itself must never scroll horizontally: content wider than the
+   viewport (a table that escaped its .table-scroll wrapper, an embed, ...)
+   gets clipped, not panned — on a phone a sideways-panning page reads as a
+   broken layout. WebKit/Safari still scrolls with overflow-x: hidden, so
+   upgrade to overflow-x: clip where supported; clip also avoids turning
+   html/body into scroll containers (keeps position: sticky unaffected). */
+html, body { overflow-x: hidden; }
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
 }
 
 a {
@@ -140,7 +150,7 @@ figure.gallery { margin: 1.25rem auto; }
 .gallery-item { flex: 1 1 0; min-width: 0; margin: 0; }
 .gallery-item img { margin: 0 auto; }
 .gallery figcaption {
-  font-size: 0.813rem; color: var(--text-tertiary);
+  font-size: 0.75rem; color: var(--text-tertiary);
   text-align: center; line-height: 1.5;
 }
 .gallery-item figcaption { margin-top: 0.5rem; }
@@ -652,4 +662,98 @@ hr {
 }
 .bib-url:hover {
   color: var(--accent);
+}
+
+/* ══ Print: academic-paper export (Cmd/Ctrl+P) ═══════════════════════════
+   Printing a post exports it like a paper: black on white, Times New Roman
+   for Latin / 宋体 for CJK, booktabs-style three-line tables, centred title
+   block, and none of the blog chrome (TOC, nav, toggles, footer, back
+   link, copy buttons). Links stay clickable in the exported PDF; body hr
+   separators are dropped while the thin rule above the references stays. */
+
+@page {
+  size: A4;
+  margin: 2.5cm 2.4cm;
+}
+
+@media print {
+  /* Paged media cannot scroll: every clip/scroll container must release
+     its content or wide tables, code and math would be cut off. */
+  html, body { overflow: visible !important; }
+  .table-scroll, pre, .katex-display { overflow: visible !important; }
+
+  html { background: #fff; }
+  body {
+    background: #fff;
+    color: #000;
+    font-family: "Times New Roman", "SimSun", "Songti SC", "STSong", serif;
+    font-size: 10.5pt;
+    line-height: 1.65;
+  }
+
+  /* Flatten the theme: black text, no fills, hairlines turn black. */
+  *, *::before, *::after {
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* Blog chrome is not part of the paper. */
+  .toc, .toggles, .menu-btn, .menu-drawer, .site-footer,
+  .post-back, .post-lang-switch, .copy-btn { display: none !important; }
+
+  .post-layout, .content-container { max-width: none; margin: 0; padding: 0; }
+
+  /* Centred title block, paper-style. Date and tag do not print. */
+  .post-header { border-bottom: none !important; text-align: center; margin-bottom: 1.4em; padding-bottom: 0; }
+  .post-header .post-meta { display: none !important; }
+  .post-title-row { display: block; }
+  .post-title-row h1 { font-size: 17pt; margin: 0.2em 0; }
+
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; }
+  h1 { font-size: 15pt; margin: 1.4em 0 0.6em; }
+  h2 { font-size: 13.5pt; margin: 1.4em 0 0.5em; }
+  h3 { font-size: 12pt; margin: 1.2em 0 0.4em; }
+  h4, h5, h6 { font-size: 10.5pt; margin: 1em 0 0.3em; }
+
+  p { margin: 0.6em 0; }
+
+  /* "---" rules in the body do not print; the 1px rule above #refs (now
+     black via the flattening rule) is the single thin separator between
+     text and bibliography. */
+  hr { display: none !important; }
+
+  /* Links read as ordinary text; the PDF export keeps them clickable. */
+  a, a:hover { color: #000 !important; background: none !important; text-decoration: none; }
+
+  /* Academic three-line table (booktabs): heavy top/bottom rules, one
+     hairline under the head, no other lines. */
+  table {
+    font-size: 9.5pt;
+    border-top: 1pt solid #000 !important;
+    border-bottom: 1pt solid #000 !important;
+  }
+  thead tr { border-bottom: 0.5pt solid #000 !important; }
+  th, td { border-bottom: none !important; padding: 3pt 7pt; }
+
+  /* Code: Courier, wrapped — paged output cannot scroll sideways.
+     (!important: Shiki's `pre.astro-code` outranks a bare `pre` selector.) */
+  code, pre { font-family: "Courier New", Courier, monospace; }
+  pre { border: none !important; padding: 0.4em 0; font-size: 9pt; white-space: pre-wrap !important; word-break: break-word !important; }
+  :not(pre) > code { padding: 0; }
+
+  blockquote { border-left: 0.5pt solid #000 !important; font-style: italic; }
+
+  /* Images keep the blog layout; always print the light variant. */
+  .theme-image img.theme-light { display: block !important; }
+  .theme-image img.theme-dark { display: none !important; }
+
+  /* Figure captions sit a step below the 10.5pt body, as in papers. */
+  .gallery figcaption { font-size: 9pt; }
+
+  .img-placeholder { border: 0.5pt solid #000 !important; }
+
+  table, tr, figure, pre, img, blockquote { break-inside: avoid; }
 }
