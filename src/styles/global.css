@@ -104,6 +104,12 @@ body {
   display: flex;
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
+  /* iOS Safari rubber-bands the whole page sideways when a wide inner
+     scroller (table/code/math) exists, revealing an empty strip on the
+     right. Restrict the page's own touch gestures to vertical pan + pinch
+     zoom; inner scrollers keep their horizontal pan because touch-action
+     resolution stops at the first scroll container. */
+  touch-action: pan-y pinch-zoom;
 }
 
 /* The page itself must never scroll horizontally: content wider than the
@@ -626,6 +632,26 @@ hr {
   color: var(--accent);
 }
 
+/* License declaration line (frontmatter `license`, see src/lib/license.ts):
+   small print between the last paragraph and the references. */
+.post-license {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  line-height: 1.5;
+  margin: 2.5rem 0 0;
+}
+.post-license a {
+  color: inherit;
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 2px;
+  transition: color 0.2s ease;
+}
+.post-license a:hover {
+  color: var(--accent);
+}
+
 @keyframes citationFlash {
   0% { background-color: #fef0c0; }
   100% { background-color: transparent; }
@@ -752,6 +778,9 @@ hr {
 
   /* Figure captions sit a step below the 10.5pt body, as in papers. */
   .gallery figcaption { font-size: 9pt; }
+
+  /* The license line prints as small print, same step as captions. */
+  .post-license { font-size: 9pt; margin-top: 2em; }
 
   .img-placeholder { border: 0.5pt solid #000 !important; }
 
