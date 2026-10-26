@@ -99,7 +99,7 @@ share:
 效果：
 
 - `share.url` 非空时，生成器在 `vercel.json` 中写入一条 Host 条件 rewrite：该域名只放行 `paths` 列出的内容路径及渲染所需静态资源，其余请求（首页、`/posts/*`、`/about`、`/admin/*`、`/api/*` 等）一律 404
-- 指向 share 文章/附件的链接自动使用该域名的**绝对 URL**；`share.url` 留空则退回相对链接且不生成限制规则
+- **分享链接始终是相对路径**（当前在哪个域名就访问哪个域名）；`share.url` 留空则不生成限制规则
 - 始终放行的资源（无需在 paths 中列出）：`/assets/`（图标、渲染器）、`/_astro/`（打包 CSS/JS 与优化图片）、`/_image`、`favicon.svg`、`opengraph.jpg`
 - `?lang=zh|en` 查询参数在 rewrite 中保留
 - 路径写法支持 `/前缀/` 与 `/*/前缀/`（单段通配）；修改配置后重新构建即可生效

@@ -4,7 +4,6 @@ import { unified } from "unified";
 import remarkParse from "remark-parse";
 import { visit } from "unist-util-visit";
 import { parse as parseYaml } from "yaml";
-import { share as shareConfig } from "../config";
 
 // ── Cross-post links & shared attachments ──────────────────────────────────
 //
@@ -68,7 +67,13 @@ export function buildPostStatuses(root: string): Map<string, string> {
 
 let statusCache: Map<string, string> | null = null;
 
+// In dev, caches must not go stale: posts, statuses and file references can
+// appear or change while the server is running, so recompute on demand.
+// (Production builds are one-shot, so memoizing there is safe.)
+const DEV = process.env.NODE_ENV !== "production";
+
 export function getPostStatuses(): Map<string, string> {
+  if (DEV) return buildPostStatuses(BLOG_ROOT);
   if (!statusCache) statusCache = buildPostStatuses(BLOG_ROOT);
   return statusCache;
 }
@@ -127,16 +132,12 @@ export function resolveFileRef(postSlug: string, name: string, root = BLOG_ROOT)
 export function resolvePostRef(
   name: string,
   statuses: Map<string, string> = getPostStatuses(),
-  origin: string = shareConfig.url,
 ): { url: string } | null {
   const status = statuses.get(name);
   if (status === "publish") return { url: `/posts/${name}` };
-  if (status === "share") {
-    // A configured share origin turns share links into absolute URLs on the
-    // dedicated domain; otherwise they stay relative to the current site.
-    const base = origin.replace(/\/+$/, "");
-    return { url: `${base}/share/${name}` };
-  }
+  // Share links are ALWAYS relative: whatever domain the reader is on
+  // (localhost, the main blog, or the share domain), the link stays on it.
+  if (status === "share") return { url: `/share/${name}` };
   return null; // draft or unknown
 }
 
@@ -172,6 +173,7 @@ let manifestCache: ShareManifest | null = null;
 
 /** Every file referenced by at least one non-draft post. */
 export function getShareManifest(): ShareManifest {
+  if (DEV) return buildShareManifest(BLOG_ROOT);
   if (!manifestCache) manifestCache = buildShareManifest(BLOG_ROOT);
   return manifestCache;
 }
@@ -247,7 +249,6 @@ export function contentHeaders(name: string): Record<string, string> {
 interface PluginDeps {
   statuses?: Map<string, string>;
   root?: string;
-  shareUrl?: string;
 }
 
 function rewriteTarget(
@@ -255,13 +256,12 @@ function rewriteTarget(
   postSlug: string,
   statuses: Map<string, string>,
   root: string,
-  shareUrl: string,
   warnings: string[],
 ): string | null {
   const ref = classifyRef(rawUrl);
   if (!ref) return null;
   if (ref.kind === "post") {
-    const resolved = resolvePostRef(ref.name, statuses, shareUrl);
+    const resolved = resolvePostRef(ref.name, statuses);
     if (!resolved) {
       if (statuses.has(ref.name)) {
         warnings.push(`[share] ${postSlug}: link to draft post "${ref.name}" left as-is`);
@@ -272,27 +272,42 @@ function rewriteTarget(
   }
   const file = resolveFileRef(postSlug, ref.name, root);
   if (!file) {
-    warnings.push(`[share] ${postSlug}: file "${ref.name}" not found`);
+    warnings.push(
+      `[share] ${postSlug}: file "${ref.name}" not found — looked in ` +
+        `${join(root, postSlug, ref.name)} and ${join(root, ref.name)}`,
+    );
     return null;
   }
-  return `${shareUrl.replace(/\/+$/, "")}/${file.route}`;
+  return `/${file.route}`;
 }
 
 export function remarkPostLinks(deps: PluginDeps = {}) {
+  const unknownPostWarnings = new Set<string>();
   return (tree: any, file: any) => {
     const statuses = deps.statuses ?? getPostStatuses();
     const root = deps.root ?? BLOG_ROOT;
-    const shareUrl = deps.shareUrl ?? shareConfig.url;
     const postSlug: string | undefined = file?.basename
       ? String(file.basename).replace(POST_FILE_RE, "")
       : undefined;
-    if (!postSlug || !statuses.has(postSlug)) return; // not a blog post
+    if (!postSlug) return; // not a markdown file with a filename
+    if (!statuses.has(postSlug)) {
+      // Silent skip is indistinguishable from a resolution bug — say why.
+      if (!unknownPostWarnings.has(postSlug)) {
+        unknownPostWarnings.add(postSlug);
+        console.warn(
+          `[share] ${postSlug}: not found in the blog collection, ` +
+            "post/file links were NOT rewritten " +
+            "(new post since the dev cache was built, or the file is not directly under src/content/blog)",
+        );
+      }
+      return;
+    }
     const warnings: string[] = [];
 
     // Inline links: [text](target)
     visit(tree, "link", (node: any) => {
       if (typeof node.url !== "string") return;
-      const url = rewriteTarget(node.url, postSlug, statuses, root, shareUrl, warnings);
+      const url = rewriteTarget(node.url, postSlug, statuses, root, warnings);
       if (url) node.url = url;
     });
 
@@ -308,7 +323,7 @@ export function remarkPostLinks(deps: PluginDeps = {}) {
       let last = 0;
       let matched = false;
       for (const m of value.matchAll(REF_LINK_RE)) {
-        const url = rewriteTarget(m[2], postSlug, statuses, root, shareUrl, warnings);
+        const url = rewriteTarget(m[2], postSlug, statuses, root, warnings);
         if (!url) continue; // leave the literal text alone
         matched = true;
         if (m.index > last) parts.push({ type: "text", value: value.slice(last, m.index) });
