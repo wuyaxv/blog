@@ -84,11 +84,11 @@ https://share.你的域名/share/common-notes.txt                    ← 根目�
 
 ### 限制 share 域名只响应分享路径
 
-**推荐做法：在 `config.yaml` 中配置**，构建时会自动生成对应的 Vercel 规则（`scripts/gen-vercel-config.js`，已挂入 `npm run build`）：
+**推荐做法：在 `config.yaml` 中配置**，构建时自动生成对应的 Vercel Edge Middleware（`middleware.ts`，由 `scripts/gen-vercel-config.js` 生成，已挂入 `npm run build`）：
 
 ```yaml
 share:
-  # 分享使用的公开域名。留空则不启用域名隔离（链接保持相对路径）。
+  # 分享域名，仅用于域名路径限制；链接始终是相对路径。
   url: "https://share.你的域名"
   # 该域名允许访问的内容路径（其余一律 404）。
   paths:
@@ -96,25 +96,22 @@ share:
     - /*/share/    # 各文章资源目录下的附件
 ```
 
-效果：
+效果（对 `share.你的域名` 的请求）：
 
-- `share.url` 非空时，生成器在 `vercel.json` 中写入一条 Host 条件 rewrite：该域名只放行 `paths` 列出的内容路径及渲染所需静态资源，其余请求（首页、`/posts/*`、`/about`、`/admin/*`、`/api/*` 等）一律 404
-- **分享链接始终是相对路径**（当前在哪个域名就访问哪个域名）；`share.url` 留空则不生成限制规则
-- 始终放行的资源（无需在 paths 中列出）：`/assets/`（图标、渲染器）、`/_astro/`（打包 CSS/JS 与优化图片）、`/_image`、`favicon.svg`、`opengraph.jpg`
-- `?lang=zh|en` 查询参数在 rewrite 中保留
-- 路径写法支持 `/前缀/` 与 `/*/前缀/`（单段通配）；修改配置后重新构建即可生效
+| 路径 | 结果 |
+|------|------|
+| `/share/...`（share 文章、根目录附件）、`/<文章slug>/share/...`（文章目录附件） | ✅ 放行 |
+| `/assets/*`（图标、渲染器）、`/_astro/*`（CSS/JS/优化图片）、`/_image*`、`/favicon.svg`、`/opengraph.jpg` | ✅ 放行（**必须放行，否则分享页没有样式**） |
+| `/`、`/posts/*`、`/about`、`/admin/*`、`/api/*`、sitemap、robots 等其余一切路径 | ❌ 一律 404 |
 
-生成的规则形如：
+说明：
 
-```json
-{
-  "source": "/((?!share/|[^/]+/share/|assets/|_astro/|_image|favicon\\.svg|opengraph\\.jpg).*)",
-  "has": [{ "type": "header", "key": "host", "value": "share.你的域名" }],
-  "destination": "/__share_not_found__"
-}
-```
+- **链接始终是相对路径**（当前在哪个域名就访问哪个域名）；`share.url` 仅用于生成中间件的 Host 判断，留空则中间件全部放行
+- `?lang=zh|en` 查询参数不受影响
+- 中间件随每次构建从配置重新生成；`vercel.json` 其余部分（buildCommand、headers 等）保持不变，不再使用 rewrite 规则
+- 行为由单元测试直接验证（`src/lib/share-domain.test.ts` 调用中间件检查各路径的放行/404；`scripts/gen-vercel-config.test.ts` 验证生成内容）
 
-> 生成器与放行/拦截决策均有单元测试（`scripts/gen-vercel-config.test.ts`、`src/lib/share-domain.test.ts`），修改后请跑 `npm test` 与 `npm run build`。`vercel.json` 的其余部分（buildCommand、headers 等）保持不变，仅 `rewrites` 由配置生成。
+> 历史说明：早期曾用 `vercel.json` 的 Host 条件 rewrite 加负向前瞻实现，但 Vercel 的路由匹配器没有应用该语法（`/posts`、`/` 仍可访问）。改为 Vercel Edge Middleware 后行为可精确控制且可单测。
 
 ### 常见问题：`/assets/pseudo/pseudocode.min.js` 404
 

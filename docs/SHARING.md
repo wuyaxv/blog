@@ -167,10 +167,10 @@ share:
 
 | 字段 | 作用 |
 |------|------|
-| `url` | **仅用于**在构建时生成 Vercel Host 限制规则：该域名只放行 `paths` 中的路径与必要静态资源，其余一律 404。留空则不生成限制。**分享链接始终是相对路径**——读者当前在哪个域名（localhost、主站或 share 域名），点击分享链接就访问哪个域名，不会强制跳转到 share.url |
+| `url` | **仅用于**生成 Vercel Edge Middleware 的 Host 判断：该域名只放行 `paths` 中的路径与必要静态资源，其余一律 404。留空则中间件全部放行。**分享链接始终是相对路径**——读者当前在哪个域名（localhost、主站或 share 域名），点击分享链接就访问哪个域名，不会强制跳转到 share.url |
 | `paths` | 该域名允许访问的**内容路径前缀**。支持 `/前缀/` 与 `/*/前缀/`（单段通配）。其余路径一律 404；渲染所需静态资源（`/_astro/`、`/assets/`、`_image`、favicon、OG 图）始终放行，无需列出 |
 
-改完后重新构建（`npm run build`）即可生效——`vercel.json` 的 `rewrites` 由 `scripts/gen-vercel-config.js` 根据配置生成，其余部分保持不变。
+改完后重新构建（`npm run build`）即可生效——`vercel.json` 的静态部分保持不变，分享域名的访问限制由构建时生成的 **`middleware.ts`（Vercel Edge Middleware）** 执行。
 
 ## 8. 常见问题
 
@@ -200,7 +200,7 @@ share:
     - /*/share/    # 各文章资源目录下的附件
 ```
 
-构建时自动生成 Host 限制：该域名只放行 `paths` 中的内容路径（以及渲染必需的静态资源），其余一律 404。分享链接保持相对路径（当前在哪个域名就访问哪个域名）。详见 [DEPLOY.md §限制 share 域名只响应分享路径](./DEPLOY.md#限制-share-域名只响应分享路径)。
+构建时自动生成 Vercel Edge Middleware（`middleware.ts`）：该域名只放行 `paths` 中的内容路径（以及渲染必需的静态资源），其余一律 404。分享链接保持相对路径（当前在哪个域名就访问哪个域名）。详见 [DEPLOY.md §限制 share 域名只响应分享路径](./DEPLOY.md#限制-share-域名只响应分享路径)。分享链接保持相对路径（当前在哪个域名就访问哪个域名）。详见 [DEPLOY.md §限制 share 域名只响应分享路径](./DEPLOY.md#限制-share-域名只响应分享路径)。
 
 **Q：`/assets/pseudo/pseudocode.min.js` 报 404？**
 该渲染器文件现已直接纳入仓库（不再依赖构建期生成），请部署包含它的最新提交并强刷浏览器。详见 [DEPLOY.md §常见问题](./DEPLOY.md#常见问题assetspseudopseudocodeminjs-404)。

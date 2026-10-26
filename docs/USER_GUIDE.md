@@ -162,7 +162,7 @@ share:
     - /*/share/    # 各文章资源目录下的附件
 ```
 
-`url` 仅用于构建时生成 Host 限制（该域名仅放行 `paths` 中的路径与必要静态资源，其余 404）；**分享链接始终为相对路径**，当前在哪个域名就访问哪个域名。完整说明见 [SHARING.md §config.yaml 分享配置](./SHARING.md#7-configyaml-分享配置)。
+`url` 仅用于构建时生成 Host 限制（该域名仅放行 `paths` 中的路径与必要静态资源，其余 404），由构建时生成的 Vercel Edge Middleware 执行；**分享链接始终为相对路径**，当前在哪个域名就访问哪个域名。完整说明见 [SHARING.md §config.yaml 分享配置](./SHARING.md#7-configyaml-分享配置)。
 
 ## 2. 快速开始
 
