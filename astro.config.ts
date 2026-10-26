@@ -12,6 +12,7 @@ import { remarkGallery } from "./src/lib/figure";
 import { remarkMermaid } from "./src/lib/mermaid";
 import { rehypeHeadingLinks } from "./src/lib/heading";
 import { rehypeLicense } from "./src/lib/license";
+import { remarkPseudocode } from "./src/lib/pseudocode";
 import { rehypeTableScroll } from "./src/lib/table";
 import { remarkPostImages } from "./src/lib/post-image";
 
@@ -31,7 +32,7 @@ export default defineConfig({
     shikiConfig: {
       theme: "css-variables",
     },
-    remarkPlugins: [remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery, remarkPostImages],
+    remarkPlugins: [remarkEscapedAtPlugin, remarkMermaid, remarkPseudocode, remarkDirective, remarkGallery, remarkPostImages],
     // rehypeLicense runs after the citation plugin so the declaration line
     // can be inserted before the #refs bibliography it produces.
     rehypePlugins: [rehypeCitationPlugin, rehypeLicense, rehypeHeadingLinks, rehypeTableScroll],
@@ -45,7 +46,7 @@ export default defineConfig({
   },
   integrations: [
     mdx({
-      remarkPlugins: [remarkMath, remarkEscapedAtPlugin, remarkMermaid, remarkDirective, remarkGallery, remarkPostImages],
+      remarkPlugins: [remarkMath, remarkEscapedAtPlugin, remarkMermaid, remarkPseudocode, remarkDirective, remarkGallery, remarkPostImages],
       rehypePlugins: [rehypeKatex, rehypeCitationPlugin, rehypeLicense, rehypeHeadingLinks, rehypeTableScroll],
     }),
     sitemap(),

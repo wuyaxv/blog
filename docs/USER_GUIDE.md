@@ -253,6 +253,27 @@ $$
 $$
 ```
 
+#### 算法伪代码
+
+````mdx
+```algorithm lineNumber scopeLines
+\begin{algorithm}
+\caption{Euclid's algorithm}
+\begin{algorithmic}
+\REQUIRE Two integers $a \geq b \geq 0$
+\WHILE{$b \neq 0$}
+  \STATE $r \leftarrow a \bmod b$
+  \STATE $a \leftarrow b$
+  \STATE $b \leftarrow r$
+\ENDWHILE
+\RETURN $a$
+\end{algorithmic}
+\end{algorithm}
+```
+````
+
+以论文风格渲染算法：编号标题、三线边框、粗体关键字、行号、作用域竖线、数学公式（KaTeX）。语法为 algorithmicx（`\IF`/`\WHILE`/`\STATE`/`\PROCEDURE` 等），与 algorithm2e 的对照及完整命令列表见 [PSEUDOCODE.md](./PSEUDOCODE.md)。
+
 #### 表格
 
 ```mdx

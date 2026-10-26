@@ -34,6 +34,7 @@
   "devDependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0",
     "@types/node": "^22.0.0",
+    "pseudocode": "^2.4.1",
     "typescript": "^5.9.3",
     "vfile": "^6.0.3",
     "vitest": "^4.1.11"

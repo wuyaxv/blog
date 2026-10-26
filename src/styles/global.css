@@ -544,6 +544,51 @@ blockquote {
   color: var(--text-tertiary); font-size: 0.75rem; margin: 1rem auto;
 }
 
+/* ── Pseudocode (algorithm2e-style, rendered client-side by pseudocode.js) ──
+   The library emits .ps-root markup; these rules mirror its default academic
+   look (serif, heavy top/bottom rules) but use theme colours so dark mode and
+   print stay consistent. Before JS runs (or if it fails), the raw block is a
+   plain <pre class="pseudo"> showing the LaTeX source — acceptable fallback. */
+.ps-root {
+  font-family: "KaTeX_Main", "Times New Roman", Times, serif;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  margin: 1rem 0;
+  overflow-x: auto;
+  -webkit-font-smoothing: antialiased;
+}
+/* algorithm2e's booktabs-style frame */
+.ps-root .ps-algorithm {
+  border-top: 2.5px solid var(--text-secondary);
+  border-bottom: 1.5px solid var(--text-secondary);
+  margin: 0.6em 0;
+  padding: 0.35em 0 0.5em;
+}
+.ps-root .ps-algorithm.with-caption > .ps-line:first-child {
+  border-bottom: 1.5px solid var(--text-secondary);
+  padding-bottom: 0.3em;
+  margin-bottom: 0.35em;
+  font-variant: small-caps;
+}
+.ps-root .ps-line { margin: 0; padding: 0; line-height: 1.4; }
+.ps-root .ps-keyword { font-weight: 700; }
+.ps-root .ps-funcname { font-variant: small-caps; }
+.ps-root .ps-comment { color: var(--text-tertiary); }
+.ps-root .ps-linenum {
+  font-size: 0.8em; line-height: 1em; width: 1.6em;
+  text-align: right; display: inline-block; position: relative;
+  padding-right: 0.3em; color: var(--text-tertiary);
+}
+.ps-root .ps-algorithmic.with-linenum .ps-line.ps-code { text-indent: -1.6em; }
+.ps-root .ps-algorithmic.with-linenum .ps-line.ps-code > span { text-indent: 0; }
+/* scope lines (\SetAlgoLined equivalent, enabled via the scopeLines meta) */
+.ps-root .ps-algorithmic.with-scopelines div.ps-block {
+  border-left: 1px solid var(--text-tertiary);
+  padding-left: 0.6em;
+}
+.ps-root .ps-algorithmic.with-scopelines > div.ps-block { border-left: none; }
+.ps-root .katex { text-indent: 0; font-size: 1em; }
+
 /* ── Citations & Bibliography ─────────────────────────────────────────── */
 
 /* Inline citation links */
@@ -728,7 +773,7 @@ hr {
   /* Paged media cannot scroll: every clip/scroll container must release
      its content or wide tables, code and math would be cut off. */
   html, body { overflow: visible !important; }
-  .table-scroll, pre, .katex-display { overflow: visible !important; }
+  .table-scroll, pre, .katex-display, .ps-root { overflow: visible !important; }
 
   html { background: #fff; }
   body {

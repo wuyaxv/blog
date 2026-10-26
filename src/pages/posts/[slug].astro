@@ -91,6 +91,48 @@ const jsonLd = {
     wrapper.appendChild(table);
   }
 
+  // ── algorithm2e-style pseudocode blocks (```algorithm fences) ───────
+  // remarkPseudocode (src/lib/pseudocode.ts) turned them into
+  // <pre class="pseudo"> holding LaTeX source; render with pseudocode.js.
+  // The library is loaded as a CLASSIC script from /assets/pseudo (cached
+  // from node_modules by scripts/cache-assets.js): it assigns to an
+  // undeclared variable, which throws under ESM strict mode but works in
+  // sloppy mode. It also needs the KaTeX backend, which arrives deferred
+  // from the CDN — wait for both (bounded) before rendering. On a parse
+  // error the source block is restored (renderElement hides it first).
+  const pseudoBlocks = Array.from(
+    document.querySelectorAll<HTMLElement>("pre.pseudo"),
+  );
+  if (pseudoBlocks.length > 0) {
+    const waitFor = (ready: () => boolean) =>
+      new Promise<boolean>((resolve) => {
+        if (ready()) return resolve(true);
+        const started = Date.now();
+        const timer = setInterval(() => {
+          if (ready() || Date.now() - started > 8000) {
+            clearInterval(timer);
+            resolve(ready());
+          }
+        }, 100);
+      });
+    const script = document.createElement("script");
+    script.src = "/assets/pseudo/pseudocode.min.js";
+    document.head.appendChild(script);
+    const ready = await waitFor(
+      () => Boolean((window as any).katex && (window as any).pseudocode),
+    );
+    if (ready) {
+      for (const el of pseudoBlocks) {
+        try {
+          (window as any).pseudocode.renderElement(el);
+        } catch (err) {
+          console.error("[pseudocode] render failed:", err);
+          el.style.display = "";
+        }
+      }
+    }
+  }
+
   // Original diagram sources, captured before the first render so diagrams
   // can be re-rendered from scratch when the site theme changes.
   let mermaidSources: string[] = [];

@@ -30,6 +30,7 @@ dist/
 
 # cached external assets (regenerated at build time)
 public/assets/fa/
+public/assets/pseudo/
 
 # agent dev files
 .playwright-mcp/
