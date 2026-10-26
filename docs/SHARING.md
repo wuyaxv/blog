@@ -61,8 +61,8 @@ status: share
 
 构建时自动解析：
 
-- 目标是 `publish` 文章 → 链接指向 `/posts/<slug>`
-- 目标是 `share` 文章 → 链接指向 `/share/<slug>`
+- 目标是 `publish` 文章 → 链接指向 `/posts/<slug>`（当前标签页打开）
+- 目标是 `share` 文章 → 链接指向 `/share/<slug>`（**新开标签页**，附 `target="_blank" rel="noopener noreferrer"`）
 - 目标是 `draft` 或不存在 → 链接**保持原样**并在构建时输出警告（不会误链到不存在的页面）
 
 注意：
@@ -94,6 +94,7 @@ status: share
 
 **打开方式**：
 
+- 所有附件链接（以及 share 文章链接）都会带上 `target="_blank" rel="noopener noreferrer"`，点击后**新开标签页**，不会离开当前阅读页面
 - **文本/代码类**（`.py` `.js` `.ts` `.c` `.rs` `.go` `.sh` `.json` `.yaml` `.md` `.txt` `.csv` 等，含 `.html`）：以 `text/plain` 在浏览器中直接打开显示源码
 - **其他**（`.zip` 等二进制）：以 `application/octet-stream` + `Content-Disposition: attachment` 触发下载
 

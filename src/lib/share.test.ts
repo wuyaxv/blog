@@ -160,15 +160,28 @@ describe("remarkPostLinks", () => {
     expect(html).toContain('href="/posts/2026-01-04-other-pub"');
   });
 
+  it("opens share posts in a new tab but keeps publish navigation in place", () => {
+    const html = render("[a](2026-01-02-shared) and [b](2026-01-04-other-pub)");
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    // only the share link carries the new-tab attributes
+    expect(html).toContain('<a href="/share/2026-01-02-shared" target="_blank" rel="noopener noreferrer">a</a>');
+    expect(html).toContain('<a href="/posts/2026-01-04-other-pub">b</a>');
+  });
+
   it("rewrites file links to post-dir and root share URLs", () => {
     const html = render("[code](impl.py) and [f](common.txt)");
     expect(html).toContain('href="/2026-01-01-pub/share/impl.py"');
     expect(html).toContain('href="/share/common.txt"');
+    // attachments open in a new tab as well
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
   });
 
   it("rewrites reference-style links without definitions", () => {
     const html = render("见 [定理引用][2026-01-02-shared] 完毕");
-    expect(html).toContain('<a href="/share/2026-01-02-shared">定理引用</a>');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain("见 ");
     expect(html).toContain(" 完毕");
   });
