@@ -19,6 +19,10 @@ const { post, altHref } = Astro.props;
 const { Content, headings } = await render(post);
 const { data } = post;
 
+// Standalone share pages: no menu, no back-to-blog link, no footer — the
+// page gives readers no path to the rest of the blog.
+const standalone = data.status === "share" && data.standalone === true;
+
 const tocItems = data.toc || headings.map((h) => ({
   id: h.slug,
   depth: h.depth,
@@ -42,13 +46,13 @@ const jsonLd = {
 
 <Base title={data.title} description={data.excerpt} ogType="article" publishDate={data.date}>
   <Toggles />
-  <Menu />
+  {!standalone && <Menu />}
   <main>
     <div class="post-layout">
       {showToc && <Toc items={tocItems} />}
       <article class="post-content">
         <Fragment set:html={`<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`} />
-        <a href="/" class="post-back" data-i18n="backToBlog">← Blog</a>
+        {!standalone && <a href="/" class="post-back" data-i18n="backToBlog">← Blog</a>}
         <div class="post-header">
           <div class="post-meta">
             {data.date && (
@@ -69,7 +73,7 @@ const jsonLd = {
       </article>
     </div>
   </main>
-  <Footer />
+  {!standalone && <Footer />}
 </Base>
 
 <script>

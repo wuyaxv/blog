@@ -12,14 +12,22 @@ export async function getStaticPaths() {
   return posts.map((post) => {
     const alt = slugMap.get(post.id);
     const altPost = alt ? all.find((p) => p.id === alt) : null;
+    const isStandalone = post.data.standalone === true;
+    let altHref: string | null = null;
+    if (altPost) {
+      if (isStandalone) {
+        // A standalone page may only link to another standalone share page;
+        // anything else would expose the rest of the blog.
+        if (altPost.data.status === "share" && altPost.data.standalone === true) {
+          altHref = `/share/${altPost.id}`;
+        }
+      } else {
+        altHref = `${altPost.data.status === "share" ? "/share" : "/posts"}/${altPost.id}`;
+      }
+    }
     return {
       params: { name: post.id },
-      props: {
-        post,
-        altHref: altPost
-          ? `${altPost.data.status === "share" ? "/share" : "/posts"}/${altPost.id}`
-          : null,
-      },
+      props: { post, altHref },
     };
   });
 }
