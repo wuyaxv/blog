@@ -9,8 +9,6 @@ license: "CC BY-NC 4.0"
 status: publish
 ---
 
-[test](2026-04-21-adv-attack-impl/hello.py)
-
 对抗攻击（Adversarial Attacks）是指通过对模型的输入施加扰动或者变换，来让模型产生错误行为的一种攻击方法。早期的对抗攻击主要针对图像分类模型，攻击者通过对输入图像的像素施加微小扰动，即可让模型分类失败。这种扰动通常非常微小以至于肉眼几乎无法察觉，攻击者要做的就是通过解决约束优化问题来求解出施加扰动的方式以让损失函数最大化，进而让模型行为偏离基线水平。不过围绕这一问题不同求解策略催生了不同的攻击手段，FGSM [@goodfellow2015explainingharnessingadversarialexamples]  是早期的将问题线性化后一步解出闭式解的方法，其他的一些基于迭代求解约束优化问题的攻击方法包括 L-BFGS-B [@szegedy2014intriguingpropertiesneuralnetworks]、C&W 攻击 [@carlininicholasandwagner2017] 、UAP [@moosavi2016] 等，关于更多相关攻击算法，可以参考 [@electronics11081283]。
 
 而随着 LLM 的发展，一些针对 LLM 的对抗攻击算法也相继涌现。和图像不同，文本是离散符号序列，因此 $L_p$ 范数约束不再适用，攻击的核心变成在离散空间中找到保持语义自然（不是必须），同时能够诱导模型产生错误甚至恶意的输出的离散序列。关于语言模型的攻击方法不纳入本文讨论范围之内，后续有时间再整理。[Lilian Weng](https://x.com/lilianweng/) 写了一篇比较详细的[博客](https://lilianweng.github.io/posts/2023-10-25-adv-attack-llm/)讨论了 LLM 对抗攻击的方法，值得参考。
@@ -350,7 +348,7 @@ def fgsm_attack(image, epsilon, data_grad):
     return torch.clamp(perturbed_image, 0, 1)
 ```
 
-对交叉熵损失函数进行反向传播计算关于输入的梯度：
+对交叉熵损失函数进行反向传播计算关于输入的梯度，[fgsm_inpl.py](fgsm_inpl.py)：
 
 ```python
 import torch
