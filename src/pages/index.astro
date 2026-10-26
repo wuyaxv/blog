@@ -8,11 +8,12 @@ import PostList from "../components/PostList.astro";
 import { getCollection } from "astro:content";
 
 import { site } from "../config";
+import { comparePosts } from "../lib/utils";
 
 const posts = (await getCollection("blog")).filter(
   (p) => p.data.status === "publish",
 );
-posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+posts.sort(comparePosts);
 ---
 
 <Base title={site.title}>

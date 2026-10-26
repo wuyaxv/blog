@@ -11,8 +11,11 @@ set -euo pipefail
 # Create mode creates:
 #   1. src/content/blog/YYYY-MM-DD-slug.md    — the post with frontmatter
 #      (English posts get an -en suffix: YYYY-MM-DD-slug-en.md)
+#      With --no-date the file is just slug.md / slug-en.md and the
+#      frontmatter has no date field (undated/timeless posts).
 #   2. src/content/blog/YYYY-MM-DD-slug/      — asset directory (images, refs)
 #   3. src/content/blog/YYYY-MM-DD-slug/references.bib — BibTeX references
+#      Steps 2+3 are skipped with --no-dir (only the .md file is written).
 #
 # List mode (--list) shows a numbered table of all top-level posts and lets
 # you pick one to create its bilingual mirror: a Chinese post foo.md gets an
@@ -35,6 +38,9 @@ EXCERPT=""
 STATUS="draft"
 SHOW_TOC="true"
 DATE=$(date +%Y-%m-%d)
+DATE_EXPLICIT=""
+NO_DATE="false"
+NO_DIR="false"
 SLUG=""
 LIST_MODE="false"
 CREATE_OPT_SEEN=""
@@ -52,6 +58,7 @@ mirror of one.
 FILENAME RULE (bilingual pairs share date + slug):
   Chinese (default): YYYY-MM-DD-slug.md     (no suffix)
   English:           YYYY-MM-DD-slug-en.md  (-en suffix)
+  With --no-date the date prefix is omitted: slug.md / slug-en.md.
   The frontmatter lang field (zh | en) tells the two versions apart.
 
 OPTIONS:
@@ -60,10 +67,15 @@ OPTIONS:
   --lang, -l LANG        Language: zh | en (default: zh)
                          zh → <date>-<slug>.md, en → <date>-<slug>-en.md
   --excerpt, -e TEXT     Brief summary shown on the blog list
-  --status, -s STATUS    Visibility: publish | draft (default: draft)
+  --status, -s STATUS    Visibility: publish | share | draft (default: draft)
+                         share → /share/<slug>, unlisted but link-accessible
   --show-toc             Show table of contents (default)
   --no-show-toc          Hide table of contents on the post page
   --date, -d YYYY-MM-DD  Override publish date (default: today)
+  --no-date              Undated post: no date prefix in the filename and no
+                         date field in frontmatter (timeless notes)
+  --no-dir               Do not create the asset directory or references.bib;
+                         only the .md file is written
   --list, -L             List posts, pick one, create its bilingual mirror
                          (cannot be combined with a slug or create options)
   --help, -h             Print this help and exit
@@ -95,6 +107,12 @@ EXAMPLES:
   ./scripts/write_blog.sh --title "周末徒步" --tag life --lang zh \
       --excerpt "杭州九溪十八涧的春天。" --no-show-toc \
       --date 2026-04-20 weekend-hike
+
+  # Undated note, no asset directory (file: math-notes.md)
+  ./scripts/write_blog.sh --title "数学笔记" --no-date --no-dir math-notes
+
+  # Share-status post (unlisted, reachable at /share/<slug>)
+  ./scripts/write_blog.sh --title "Some Theorem" --status share some-theorem
 
   # List posts and create a bilingual mirror of one
   ./scripts/write_blog.sh --list
@@ -416,7 +434,15 @@ while [[ $# -gt 0 ]]; do
             ;;
         --date|-d)
             if [[ -z "$CREATE_OPT_SEEN" ]]; then CREATE_OPT_SEEN="$1"; fi
-            DATE="$2"; shift 2
+            DATE="$2"; DATE_EXPLICIT="true"; shift 2
+            ;;
+        --no-date)
+            if [[ -z "$CREATE_OPT_SEEN" ]]; then CREATE_OPT_SEEN="$1"; fi
+            NO_DATE="true"; shift
+            ;;
+        --no-dir)
+            if [[ -z "$CREATE_OPT_SEEN" ]]; then CREATE_OPT_SEEN="$1"; fi
+            NO_DIR="true"; shift
             ;;
         --*)
             echo "Error: unknown option '$1'. Use --help for usage." >&2
@@ -486,13 +512,19 @@ if [[ ! "$LANG" =~ ^(zh|en)$ ]]; then
 fi
 
 # Validate status against allowed enum values
-if [[ ! "$STATUS" =~ ^(publish|draft)$ ]]; then
-    echo "Error: status '$STATUS' is invalid. Must be one of: publish, draft" >&2
+if [[ ! "$STATUS" =~ ^(publish|share|draft)$ ]]; then
+    echo "Error: status '$STATUS' is invalid. Must be one of: publish, share, draft" >&2
     exit 1
 fi
 
-# Validate date format (YYYY-MM-DD)
-if [[ ! "$DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+# --no-date cannot be combined with an explicit --date
+if [[ "$NO_DATE" == "true" && -n "$DATE_EXPLICIT" ]]; then
+    echo "Error: --no-date cannot be combined with --date." >&2
+    exit 1
+fi
+
+# Validate date format (YYYY-MM-DD) when a date is used
+if [[ "$NO_DATE" != "true" && ! "$DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     echo "Error: date '$DATE' is invalid. Must be YYYY-MM-DD format." >&2
     exit 1
 fi
@@ -504,45 +536,60 @@ if [[ "$LANG" == "en" ]]; then
 else
     FILENAME="${DATE}-${SLUG}"
 fi
+if [[ "$NO_DATE" == "true" ]]; then
+    if [[ "$LANG" == "en" ]]; then
+        FILENAME="${SLUG}-en"
+    else
+        FILENAME="${SLUG}"
+    fi
+fi
 POST_PATH="${BLOG_DIR}/${FILENAME}.md"
 ASSET_DIR="${BLOG_DIR}/${FILENAME}"
 
 # ── Create blog post ────────────────────────────────────────────────────────
 if [[ ! -f "$POST_PATH" ]]; then
-    cat > "$POST_PATH" << EOF
----
-title: "${TITLE}"
-date: ${DATE}
-tag: "${TAG}"
-excerpt: "${EXCERPT}"
-lang: ${LANG}
-showToc: ${SHOW_TOC}
-status: ${STATUS}
----
-
-EOF
+    {
+        echo "---"
+        echo "title: \"${TITLE}\""
+        if [[ "$NO_DATE" != "true" ]]; then
+            echo "date: ${DATE}"
+        fi
+        echo "tag: \"${TAG}\""
+        echo "excerpt: \"${EXCERPT}\""
+        echo "lang: ${LANG}"
+        echo "showToc: ${SHOW_TOC}"
+        echo "status: ${STATUS}"
+        echo "---"
+        echo ""
+    } > "$POST_PATH"
     echo "  ✓ Created $POST_PATH"
 else
     echo "  ⚠ Already exists: $POST_PATH"
 fi
 
-# ── Create asset directory and references.bib ──────────────────────────────
-mkdir -p "$ASSET_DIR"
-
+# ── Create asset directory and references.bib (unless --no-dir) ────────────
 BIB_PATH="${ASSET_DIR}/references.bib"
-if [[ ! -f "$BIB_PATH" ]]; then
-    write_bib_template "$BIB_PATH"
-    echo "  ✓ Created $BIB_PATH"
+if [[ "$NO_DIR" == "true" ]]; then
+    echo "  ℹ Skipped asset directory and references.bib (--no-dir)"
 else
-    echo "  ⚠ Already exists: $BIB_PATH"
+    mkdir -p "$ASSET_DIR"
+
+    if [[ ! -f "$BIB_PATH" ]]; then
+        write_bib_template "$BIB_PATH"
+        echo "  ✓ Created $BIB_PATH"
+    else
+        echo "  ⚠ Already exists: $BIB_PATH"
+    fi
 fi
 
 # ── Summary ─────────────────────────────────────────────────────────────────
 echo ""
 echo "Next steps:"
 echo "  1. Edit $POST_PATH"
-echo "  2. Place images in ${ASSET_DIR}/"
-echo "  3. Add BibTeX entries to $BIB_PATH if needed"
+if [[ "$NO_DIR" != "true" ]]; then
+    echo "  2. Place images in ${ASSET_DIR}/"
+    echo "  3. Add BibTeX entries to $BIB_PATH if needed"
+fi
 echo "  4. Commit changes:"
 echo "     cd $BLOG_DIR && git add . && git commit -m \"add $FILENAME\" && git push"
 echo "     cd \$(git rev-parse --show-toplevel) && git add $BLOG_DIR && git commit -m \"update blog submodule\""

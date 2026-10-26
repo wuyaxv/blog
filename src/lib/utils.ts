@@ -5,6 +5,20 @@ export function formatDate(date: Date): string {
   return `${y}.${m}.${d}`;
 }
 
+/**
+ * Sort posts for the index and RSS: dated posts newest-first, undated posts
+ * (date is optional) after them, alphabetically by title.
+ */
+export function comparePosts(
+  a: { data: { title: string; date?: Date } },
+  b: { data: { title: string; date?: Date } },
+): number {
+  if (a.data.date && b.data.date) return b.data.date.getTime() - a.data.date.getTime();
+  if (a.data.date) return -1;
+  if (b.data.date) return 1;
+  return a.data.title.localeCompare(b.data.title);
+}
+
 export function formatDateISO(date: Date): string {
   return date.toISOString().split("T")[0];
 }

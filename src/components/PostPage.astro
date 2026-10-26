@@ -35,7 +35,7 @@ const jsonLd = {
   "@type": "BlogPosting",
   headline: data.title,
   description: data.excerpt,
-  datePublished: data.date.toISOString(),
+  ...(data.date ? { datePublished: data.date.toISOString() } : {}),
   url: canonicalURL.toString(),
 };
 ---
@@ -51,9 +51,11 @@ const jsonLd = {
         <a href="/" class="post-back" data-i18n="backToBlog">← Blog</a>
         <div class="post-header">
           <div class="post-meta">
-            <time class="post-date" datetime={data.date.toISOString().split("T")[0]}>
-              {formatDate(data.date)}
-            </time>
+            {data.date && (
+              <time class="post-date" datetime={data.date.toISOString().split("T")[0]}>
+                {formatDate(data.date)}
+              </time>
+            )}
             <span class={`post-tag tag-${data.tag}`}>{data.tag}</span>
           </div>
           <div class="post-title-row">
