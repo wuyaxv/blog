@@ -348,7 +348,7 @@ def fgsm_attack(image, epsilon, data_grad):
     return torch.clamp(perturbed_image, 0, 1)
 ```
 
-对交叉熵损失函数进行反向传播计算关于输入的梯度，[fgsm_inpl.py](fgsm_inpl.py)：
+对交叉熵损失函数进行反向传播计算关于输入的梯度，[fgsm_impl.py](fgsm_impl.py)：
 
 ```python
 import torch
