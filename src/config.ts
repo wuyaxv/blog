@@ -64,6 +64,13 @@ export interface TrackingConfig {
   enabled: boolean;
 }
 
+export interface ShareConfig {
+  /** Public origin for share links ("" = relative links, no host restriction). */
+  url: string;
+  /** Content path prefixes the share domain may serve (everything else 404s). */
+  paths: string[];
+}
+
 export interface AppConfig {
   site: SiteConfig;
   theme: ThemeConfig;
@@ -75,6 +82,7 @@ export interface AppConfig {
   contacts: Contact[];
   footer: FooterConfig;
   tracking: TrackingConfig;
+  share?: Partial<ShareConfig>;
 }
 
 function loadConfig(): AppConfig {
@@ -95,6 +103,14 @@ export const about = config.about;
 export const contacts = config.contacts;
 export const footer = config.footer;
 export const tracking = config.tracking;
+
+export const share: ShareConfig = {
+  url: (config.share?.url ?? "").trim().replace(/\/+$/, ""),
+  paths:
+    config.share?.paths && config.share.paths.length > 0
+      ? config.share.paths
+      : ["/share/", "/*/share/"],
+};
 
 export function i18nMap(): Record<string, Record<string, string>> {
   return config.i18n.translations;

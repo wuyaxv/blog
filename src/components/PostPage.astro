@@ -45,6 +45,19 @@ const jsonLd = {
 ---
 
 <Base title={data.title} description={data.excerpt} ogType="article" publishDate={data.date}>
+  {altHref && (
+    <script is:inline define:vars={{ altHref, postLang }}>
+      // Shared links may pin the article language with ?lang=zh|en. If the
+      // requested language differs from this page's, hop to the mirror (the
+      // URL of which already encodes the desired language).
+      (function() {
+        var q = new URLSearchParams(window.location.search).get('lang');
+        if ((q === 'zh' || q === 'en') && q !== postLang) {
+          window.location.replace(altHref + '?lang=' + q);
+        }
+      })();
+    </script>
+  )}
   <Toggles />
   {!standalone && <Menu />}
   <main>

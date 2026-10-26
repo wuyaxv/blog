@@ -75,6 +75,13 @@ const ogImageURL = new URL(ogImage, Astro.site);
         var t = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : h.getAttribute('data-default-theme'));
         h.setAttribute('data-theme', t);
         var l = (document.cookie.match(/(?:^|;\s*)lang=([^;]*)/) || [])[1] || h.getAttribute('data-default-lang');
+        // A ?lang=zh|en query parameter overrides the UI language for shared
+        // links and is persisted so navigation stays in that language.
+        var q = new URLSearchParams(window.location.search).get('lang');
+        if (q === 'zh' || q === 'en') {
+          l = q;
+          document.cookie = 'lang=' + q + ';path=/;max-age=31536000;SameSite=Lax';
+        }
         h.setAttribute('data-lang', l);
       })();
     </script>
