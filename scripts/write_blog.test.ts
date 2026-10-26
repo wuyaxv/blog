@@ -112,4 +112,26 @@ describe("write_blog.sh", () => {
     expect(mirror).toContain("status: draft");
     expect(mirror).not.toContain("date:");
   });
+
+  it("--standalone writes standalone: true into frontmatter", () => {
+    const r = run("--title X --status share --standalone my-note");
+    expect(r.code).toBe(0);
+    const today = new Date().toISOString().slice(0, 10);
+    const fm = post(`${today}-my-note.md`);
+    expect(fm).toContain("status: share");
+    expect(fm).toContain("standalone: true");
+  });
+
+  it("omits the standalone field by default", () => {
+    const r = run("--title X my-post");
+    expect(r.code).toBe(0);
+    const today = new Date().toISOString().slice(0, 10);
+    expect(post(`${today}-my-post.md`)).not.toContain("standalone");
+  });
+
+  it("notes that standalone only applies to share posts", () => {
+    const r = run("--title X --standalone my-post");
+    expect(r.code).toBe(0);
+    expect(r.output).toContain("only takes effect when status is share");
+  });
 });

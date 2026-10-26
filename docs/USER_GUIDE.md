@@ -162,10 +162,11 @@ about:
 ./scripts/write_blog.sh --title "My Post" --lang en my-post
 ```
 
-常用选项：`--tag`（tech/life/math）、`--excerpt`、`--status`（draft/share/publish）、`--date`、`--no-show-toc`、`--no-date`、`--no-dir`，完整说明见 `./scripts/write_blog.sh --help`。
+常用选项：`--tag`（tech/life/math）、`--excerpt`、`--status`（draft/share/publish）、`--date`、`--no-show-toc`、`--no-date`、`--no-dir`、`--standalone`，完整说明见 `./scripts/write_blog.sh --help`。
 
 - `--no-date`：生成**无日期文章**——文件名不含日期前缀（`my-post.md`），frontmatter 也不含 `date` 字段，适合数学笔记、定理卡片等不随时间变化的内容
 - `--no-dir`：**不创建资源目录和 `references.bib`**，只写 `.md` 文件本身（适合纯文字、无附件的文章）
+- `--standalone`：写入 `standalone: true`，配合 `--status share` 生成**无博客导航的独立分享页**（无菜单、无返回链接、无页脚）
 
 **文件命名规则（双语文章共用 日期+slug）**：中文版无后缀（`2026-05-01-my-post.md`），英文版加 `-en` 后缀（`2026-05-01-my-post-en.md`），frontmatter 的 `lang` 字段用于区分两者。无日期文章则为 `my-post.md` / `my-post-en.md`。
 
@@ -417,6 +418,7 @@ MDX 支持直接写 HTML 标签。对于目录（TOC），系统会**自动提�
 | 8 | `status` | `"publish"` \| `"share"` \| `"draft"` | 否 | `"publish"` | 文章状态。`share` 不在列表/RSS/sitemap 显示，仅可通过 `/share/<slug>` 直达链接访问；`draft` 完全不可访问 |
 | 9 | `nocite` | `Array<string>` | 否 | 无 | 免引用列入文末参考文献的 citekey 列表（网页/博客类资料） |
 | 10 | `license` | `string` | 否 | 无 | 内容许可声明，如 `"CC BY-NC-SA 4.0"`、`"MIT"`，以一行小字显示在正文末尾、参考文献上方 |
+| 11 | `standalone` | `boolean` | 否 | `false` | 仅 share 文章生效：独立分享页，移除菜单、返回博客链接与页脚，读者无法从该页跳转到博客其他页面 |
 
 ### 3.2 必填字段
 
@@ -539,6 +541,24 @@ status: share
 | `draft` | 文件存在但**完全不对外暴露**——任何 URL 都 404，其目录下的附件也不可下载 |
 
 用法：草稿阶段设为 `draft`，发布前改为 `publish` 或直接删除该行；只希望通过链接分享的内容设为 `share`。share 文章的交叉引用写法见 [SHARING.md](./SHARING.md)。
+
+#### `standalone` — 独立分享页
+
+```yaml
+status: share
+standalone: true
+```
+
+**仅对 share 文章生效**。设为 `true` 后，该文章页变成一个"孤岛页面"：
+
+- 移除右上角菜单（含 Blog / About 链接）
+- 移除顶部"← Blog"返回链接
+- 移除底部页脚（copyright 信息）
+- 语言切换链接仅在**镜像文章也是 standalone 的 share 页**时保留；若镜像是 publish 或非 standalone 文章，则不显示（避免顺链进入博客）
+
+用途：只想把单篇文章发给读者，而不希望读者从该页摸到博客的其他内容。主题/语言偏好按钮和页内目录保留（它们不构成外链）。
+
+> 注意：这是**导航层面的隔离**，不是访问控制——知道主站 URL 的人依然可以直接访问博客。如需真正的保密，请使用 `draft` 或独立部署。与 CSRF 等安全设置无关。
 
 #### `nocite` — 免引用参考文献
 
