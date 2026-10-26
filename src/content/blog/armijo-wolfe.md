@@ -8,6 +8,8 @@ showToc: true
 status: share
 standalone: True
 license: "CC BY-NC 4.0"
+nocite: 
+    - liu2020
 ---
 
 设函数 $f(x)$ 为二次函数，使用线搜索来求解最小值。在线搜索中需要对当前迭代点进行更新：
@@ -62,5 +64,4 @@ $$
 $$
 
 其中 $c_2$ 是一个常数，$c_1$、$c_2$ 满足 $0 < c_1 < c_2 < 1$。Wolfe 准则的第二条是为了确保步长足够大，使用 $c_2$ 控制曲率的变化量。
-
 
