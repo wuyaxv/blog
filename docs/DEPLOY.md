@@ -82,6 +82,41 @@ https://share.你的域名/share/common-notes.txt                    ← 根目�
 
 > 若需要更强隔离（share 域名只响应分享路径、主站对分享路径 404），需在 Vercel 边缘函数/middleware 中按 `Host` + 路径判断，一般没有必要。
 
+### 限制 share 域名只响应分享路径
+
+在 `vercel.json` 的 `rewrites` 中按 `Host` 匹配，把分享域名上**不属于分享路径的请求**重写到不存在的路径（Vercel 因而返回真实 404）：
+
+```json
+{
+  "rewrites": [
+    {
+      "source": "/((?!share/|assets/|_astro/|_image|favicon\\.svg|opengraph\\.jpg|[^/]+/share/).*)",
+      "has": [{ "type": "header", "key": "host", "value": "share.你的域名" }],
+      "destination": "/__share_not_found__"
+    }
+  ]
+}
+```
+
+**放行**（负向前瞻里排除的路径）：
+
+| 路径 | 内容 |
+|------|------|
+| `/share/...` | share 文章页、博客根目录附件 |
+| `/<文章slug>/share/...` | 文章资源目录附件 |
+| `/assets/...` | 图标、伪代码渲染器等静态资源 |
+| `/_astro/...`、`/_image...` | 打包的 CSS/JS 与优化图片（**必须放行，否则分享页没有样式**） |
+| `/favicon.svg`、`/opengraph.jpg` | 站点图标与 OG 图 |
+
+**拦截**：首页、`/posts/*`、`/about`、`/admin/*`、`/api/*`、sitemap、robots 等其余一切路径，一律 404——读者无法从分享域名摸到主站内容。
+
+说明：
+
+- 仅对 `share.你的域名` 生效；主站行为不变（如需主站也屏蔽分享路径，可再加一条同 Host 为主站域名的规则）
+- `?lang=zh|en` 等查询参数在 rewrite 中保留，语言指定不受影响
+- 该规则的放行/拦截决策有单元测试守护（`src/lib/share-domain.test.ts`），修改后请跑 `npm test`
+- 若想隔离得更彻底（只放行某几篇文章），可在 `has` 之外再叠加更细的 `source` 规则，但通常按路径前缀区分已经足够
+
 ### 常见问题：`/assets/pseudo/pseudocode.min.js` 404
 
 **原因**：伪代码渲染器 `pseudocode.min.js` 原本由 `scripts/cache-assets.js` 在构建时从 npm 包复制生成，且被 gitignore 排除——只要部署的构建没有执行该步骤（旧部署、安装/构建命令被覆盖、依赖未装齐），该文件就不存在，页面使用 ```` ```algorithm ```` 代码块时便会 404。

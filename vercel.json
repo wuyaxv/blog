@@ -1,6 +1,13 @@
 {
   "buildCommand": "npm run build",
   "installCommand": "npm install",
+  "rewrites": [
+    {
+      "source": "/((?!share/|assets/|_astro/|_image|favicon\\.svg|opengraph\\.jpg|[^/]+/share/).*)",
+      "has": [{ "type": "header", "key": "host", "value": "share.wuyaxu.com" }],
+      "destination": "/__share_not_found__"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

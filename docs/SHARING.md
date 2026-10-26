@@ -165,5 +165,8 @@ standalone 页面同样适用：语言跳转只会发生在**双方都是 standa
 **Q：如何让分享链接使用独立域名（如 share.我的域名）？**
 分享路径都是相对路径，直接在 Vercel 项目添加该域名，并在 Cloudflare 加一条 `share` 的 CNAME 记录指向 `cname.vercel-dns.com` 即可，无需改代码。完整步骤（含可选的主站 301 引导配置）见 [DEPLOY.md §自定义分享域名](./DEPLOY.md#自定义分享域名如-share你的域名)。
 
+**Q：能否让 share 域名只响应分享路径？**
+可以。在 `vercel.json` 中按 `Host` 配置一条 rewrite：放行 `/share/*`、`/<文章slug>/share/*` 及必要静态资源（`/_astro/*`、`/assets/*` 等），其余请求一律返回 404。具体配置见 [DEPLOY.md §限制 share 域名只响应分享路径](./DEPLOY.md#限制-share-域名只响应分享路径)。
+
 **Q：`/assets/pseudo/pseudocode.min.js` 报 404？**
 该渲染器文件现已直接纳入仓库（不再依赖构建期生成），请部署包含它的最新提交并强刷浏览器。详见 [DEPLOY.md §常见问题](./DEPLOY.md#常见问题assetspseudopseudocodeminjs-404)。
