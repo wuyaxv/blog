@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -208,5 +208,23 @@ describe("remarkPostLinks", () => {
   it("keeps publish links relative even with a share origin configured", () => {
     const html = render("[b](2026-01-04-other-pub)", "2026-01-01-pub", "https://share.example.com");
     expect(html).toContain('href="/posts/2026-01-04-other-pub"');
+  });
+
+  it("warns with both search paths when a file is missing", () => {
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render("[test](fgsm_inpl.py)");
+    const messages = spy.mock.calls.map((c) => String(c[0])).join("\n");
+    expect(messages).toContain('file "fgsm_inpl.py" not found');
+    expect(messages).toContain(join(root, "2026-01-01-pub", "fgsm_inpl.py"));
+    expect(messages).toContain(join(root, "fgsm_inpl.py"));
+    spy.mockRestore();
+  });
+
+  it("warns when the current post is not in the collection", () => {
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render("[a](2026-01-02-shared)", "not-a-post");
+    const messages = spy.mock.calls.map((c) => String(c[0])).join("\n");
+    expect(messages).toContain("not found in the blog collection");
+    spy.mockRestore();
   });
 });

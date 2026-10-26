@@ -279,13 +279,17 @@ function rewriteTarget(
   }
   const file = resolveFileRef(postSlug, ref.name, root);
   if (!file) {
-    warnings.push(`[share] ${postSlug}: file "${ref.name}" not found`);
+    warnings.push(
+      `[share] ${postSlug}: file "${ref.name}" not found — looked in ` +
+        `${join(root, postSlug, ref.name)} and ${join(root, ref.name)}`,
+    );
     return null;
   }
   return `${shareUrl.replace(/\/+$/, "")}/${file.route}`;
 }
 
 export function remarkPostLinks(deps: PluginDeps = {}) {
+  const unknownPostWarnings = new Set<string>();
   return (tree: any, file: any) => {
     const statuses = deps.statuses ?? getPostStatuses();
     const root = deps.root ?? BLOG_ROOT;
@@ -293,7 +297,19 @@ export function remarkPostLinks(deps: PluginDeps = {}) {
     const postSlug: string | undefined = file?.basename
       ? String(file.basename).replace(POST_FILE_RE, "")
       : undefined;
-    if (!postSlug || !statuses.has(postSlug)) return; // not a blog post
+    if (!postSlug) return; // not a markdown file with a filename
+    if (!statuses.has(postSlug)) {
+      // Silent skip is indistinguishable from a resolution bug — say why.
+      if (!unknownPostWarnings.has(postSlug)) {
+        unknownPostWarnings.add(postSlug);
+        console.warn(
+          `[share] ${postSlug}: not found in the blog collection, ` +
+            "post/file links were NOT rewritten " +
+            "(new post since the dev cache was built, or the file is not directly under src/content/blog)",
+        );
+      }
+      return;
+    }
     const warnings: string[] = [];
 
     // Inline links: [text](target)
