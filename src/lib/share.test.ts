@@ -81,13 +81,10 @@ describe("buildPostStatuses", () => {
 });
 
 describe("resolvePostRef", () => {
-  it("maps publish → /posts, share → /share", () => {
+  it("maps publish → /posts, share → /share (always relative)", () => {
     const s = buildPostStatuses(root);
-    expect(resolvePostRef("2026-01-01-pub", s, "")?.url).toBe("/posts/2026-01-01-pub");
-    expect(resolvePostRef("2026-01-02-shared", s, "")?.url).toBe("/share/2026-01-02-shared");
-    expect(resolvePostRef("2026-01-02-shared", s, "https://share.example.com")?.url).toBe(
-      "https://share.example.com/share/2026-01-02-shared",
-    );
+    expect(resolvePostRef("2026-01-01-pub", s)?.url).toBe("/posts/2026-01-01-pub");
+    expect(resolvePostRef("2026-01-02-shared", s)?.url).toBe("/share/2026-01-02-shared");
   });
   it("rejects drafts and unknown slugs", () => {
     const s = buildPostStatuses(root);
@@ -146,11 +143,11 @@ describe("contentHeaders", () => {
 
 // ── remark plugin ──────────────────────────────────────────────────────────
 
-function render(md: string, slug = "2026-01-01-pub", shareUrl = ""): string {
+function render(md: string, slug = "2026-01-01-pub"): string {
   const statuses = buildPostStatuses(root);
   const processor = unified()
     .use(remarkParse)
-    .use(remarkPostLinks, { statuses, root, shareUrl })
+    .use(remarkPostLinks, { statuses, root })
     .use(remarkRehype);
   const tree = processor.runSync(processor.parse(md), { basename: `${slug}.md` } as any);
   return toHtml(tree as any);
@@ -199,15 +196,12 @@ describe("remarkPostLinks", () => {
     expect(html).toContain('href="2026-01-02-shared"');
   });
 
-  it("uses absolute share URLs when a share origin is configured", () => {
-    const html = render("[a](2026-01-02-shared) [f](common.txt)", "2026-01-01-pub", "https://share.example.com");
-    expect(html).toContain('href="https://share.example.com/share/2026-01-02-shared"');
-    expect(html).toContain('href="https://share.example.com/share/common.txt"');
-  });
-
-  it("keeps publish links relative even with a share origin configured", () => {
-    const html = render("[b](2026-01-04-other-pub)", "2026-01-01-pub", "https://share.example.com");
-    expect(html).toContain('href="/posts/2026-01-04-other-pub"');
+  it("keeps share and file links relative even with a share origin configured", () => {
+    const html = render("[a](2026-01-02-shared) [f](common.txt)");
+    expect(html).toContain('href="/share/2026-01-02-shared"');
+    expect(html).toContain('href="/share/common.txt"');
+    expect(html).not.toContain("share.example.com");
+    expect(html).not.toContain("share.wuyaxu.com");
   });
 
   it("warns with both search paths when a file is missing", () => {

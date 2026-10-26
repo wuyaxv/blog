@@ -65,7 +65,7 @@ export interface TrackingConfig {
 }
 
 export interface ShareConfig {
-  /** Public origin for share links ("" = relative links, no host restriction). */
+  /** Origin used ONLY for the Vercel host restriction; share links stay relative. */
   url: string;
   /** Content path prefixes the share domain may serve (everything else 404s). */
   paths: string[];
