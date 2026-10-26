@@ -1,65 +1,60 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import middleware from "../../middleware";
 
-// Guards the share-domain isolation rule in vercel.json: on share.wuyaxu.com
-// only share paths and the assets needed to render them may pass; everything
-// else is rewritten to a nonexistent path so Vercel returns a real 404.
+// Exercises the share-domain gate implemented by the generated Vercel Edge
+// Middleware: only share paths and rendering assets pass on share.wuyaxu.com;
+// everything else gets a 404. Other hosts are untouched.
 
-const config = JSON.parse(readFileSync("vercel.json", "utf-8"));
-const rules: any[] = config.rewrites ?? [];
+const HOST = "share.wuyaxu.com";
+const OTHER = "blog.wuyaxu.com";
 
-const rule = rules.find(
-  (r) =>
-    r.has?.some((h: any) => h.key === "host" && h.value === "share.wuyaxu.com"),
-);
+function call(host: string, path: string) {
+  return middleware(new Request(`https://${host}${path}`));
+}
 
-const source: string = rule?.source ?? "";
-const matcher = source ? new RegExp(`^${source}$`) : null;
-const blocked = (path: string) => matcher!.test(path);
-
-describe("share domain rewrite rule", () => {
-  it("exists, targets the share host, and rewrites to a 404 destination", () => {
-    expect(rule).toBeTruthy();
-    expect(rule.destination).toBe("/__share_not_found__");
+describe("share-domain middleware gate", () => {
+  it("ignores requests on other hosts", () => {
+    expect(call(OTHER, "/")).toBeUndefined();
+    expect(call(OTHER, "/posts/foo")).toBeUndefined();
   });
 
   it("allows share posts and root attachments", () => {
-    expect(blocked("/share/2026-04-13-math-description")).toBe(false);
-    expect(blocked("/share/common-notes.txt")).toBe(false);
+    expect(call(HOST, "/share/2026-04-13-math-description")).toBeUndefined();
+    expect(call(HOST, "/share/common-notes.txt")).toBeUndefined();
   });
 
-  it("allows post-directory attachments", () => {
-    expect(blocked("/2026-01-01-post/share/verify.py")).toBe(false);
-    expect(blocked("/2026-01-01-post/share/bundle.zip")).toBe(false);
+  it("allows post-directory attachments (wildcard second segment)", () => {
+    expect(call(HOST, "/2026-01-01-post/share/verify.py")).toBeUndefined();
+    expect(call(HOST, "/2026-01-01-post/share/bundle.zip")).toBeUndefined();
   });
 
-  it("allows the assets share pages need (css/js/icons/images)", () => {
-    expect(blocked("/assets/fa/css/all.min.css")).toBe(false);
-    expect(blocked("/assets/cc/by.svg")).toBe(false);
-    expect(blocked("/assets/pseudo/pseudocode.min.js")).toBe(false);
-    expect(blocked("/_astro/bundle.css")).toBe(false);
-    expect(blocked("/_image?href=x")).toBe(false);
-    expect(blocked("/favicon.svg")).toBe(false);
-    expect(blocked("/opengraph.jpg")).toBe(false);
-  });
-
-  it("blocks everything else: home, posts, about, admin, api, sitemap", () => {
+  it("allows the assets share pages need", () => {
     for (const p of [
-      "/",
-      "/posts/2026-05-16-hello-world-en",
-      "/about",
-      "/admin/stats",
-      "/api/visit",
-      "/sitemap-index.xml",
-      "/robots.txt",
+      "/assets/fa/css/all.min.css",
+      "/assets/cc/by.svg",
+      "/assets/pseudo/pseudocode.min.js",
+      "/_astro/bundle.css",
+      "/_image?href=x",
+      "/favicon.svg",
+      "/opengraph.jpg",
     ]) {
-      expect(blocked(p), p).toBe(true);
+      expect(call(HOST, p), p).toBeUndefined();
     }
   });
 
-  it("blocks lookalike and malformed paths", () => {
-    expect(blocked("/sharex")).toBe(true); // not a /share/ path
-    expect(blocked("/2026-01-01-x/share")).toBe(true); // no filename
-    expect(blocked("/foo/bar/share/baz")).toBe(true); // nested dirs unsupported
+  it("returns 404 for main-site paths on the share host", async () => {
+    for (const p of ["/", "/about", "/posts/foo", "/admin/stats", "/api/visit", "/sitemap-index.xml", "/robots.txt"]) {
+      const res = call(HOST, p);
+      expect(res, p).toBeInstanceOf(Response);
+      expect(res!.status).toBe(404);
+    }
+  });
+
+  it("returns 404 for lookalike or malformed paths", async () => {
+    for (const p of ["/sharex", "/2026-01-01-x/share", "/foo/bar/share/baz"]) {
+      const res = call(HOST, p);
+      expect(res, p).toBeInstanceOf(Response);
+      expect(res!.status).toBe(404);
+    }
   });
 });
