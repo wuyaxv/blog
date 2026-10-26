@@ -150,6 +150,22 @@ about:
 
 ## 2. 快速开始
 
+### 1.4 分享配置（share）
+
+如需使用独立域名分享文章/附件并限制该域名只响应分享路径，在 `config.yaml` 末尾配置：
+
+```yaml
+share:
+  url: "https://share.你的域名"   # 留空则使用相对链接、不启用域名隔离
+  paths:
+    - /share/      # share 文章页 + 博客根目录附件
+    - /*/share/    # 各文章资源目录下的附件
+```
+
+`url` 非空时，分享链接变为该域名的绝对 URL，且构建时自动生成 Host 限制（该域名仅放行 `paths` 中的路径与必要静态资源，其余 404）。完整说明见 [SHARING.md §config.yaml 分享配置](./SHARING.md#7-configyaml-分享配置)。
+
+## 2. 快速开始
+
 ### 2.1 创建新文章
 
 推荐使用脚本创建（自动生成 frontmatter、资源目录和 `references.bib`）：

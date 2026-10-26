@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "npm run cache-assets && astro dev",
     "start": "npm run cache-assets && astro dev",
-    "build": "npm run cache-assets && astro check && astro build",
+    "build": "npm run cache-assets && npm run gen-vercel && astro check && astro build",
+    "gen-vercel": "node scripts/gen-vercel-config.js",
     "preview": "npm run cache-assets && astro preview",
     "astro": "astro",
     "cache-assets": "node scripts/cache-assets.js",

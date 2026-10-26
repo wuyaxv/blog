@@ -117,3 +117,16 @@ footer:
 # ENCRYPTION_KEY) MUST stay in .env / Vercel env vars.
 tracking:
   enabled: true
+
+# ── share（分享文章与附件）─────────────────────────────────────────────────
+# 分享使用的公开域名。设置后：
+#   1. 指向 share 文章/附件的链接使用该域名的绝对 URL（留空则为相对路径）；
+#   2. 构建时根据 paths 生成 Vercel Host 限制规则——该域名只响应这些路径。
+# 留空 url 则不启用域名隔离。
+share:
+  url: "https://share.wuyaxu.com"
+  # 该域名允许访问的内容路径（其余一律 404）。渲染所需静态资源
+  # （CSS/JS/图标/图片等）始终放行，无需在此列出。
+  paths:
+    - /share/      # share 文章页 + 博客根目录附件
+    - /*/share/    # 各文章资源目录下的附件

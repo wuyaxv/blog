@@ -15,7 +15,8 @@
 4. [安全模型](#4-安全模型)
 5. [standalone 独立分享页](#5-standalone-独立分享页)
 6. [通过 URL 指定分享语言](#6-通过-url-指定分享语言)
-7. [常见问题](#7-常见问题)
+7. [config.yaml 分享配置](#7-configyaml-分享配置)
+8. [常见问题](#8-常见问题)
 
 ---
 
@@ -148,7 +149,30 @@ https://<站点>/share/2026-04-13-math-description?lang=en
 
 standalone 页面同样适用：语言跳转只会发生在**双方都是 standalone** 的镜像之间，不会因此暴露主站。
 
-## 7. 常见问题
+## 7. config.yaml 分享配置
+
+分享域名与允许路径可在 `config.yaml` 中统一配置：
+
+```yaml
+share:
+  # 分享使用的公开域名。留空则不启用域名隔离（链接保持相对路径）。
+  url: "https://share.你的域名"
+  # 该域名允许访问的内容路径（其余一律 404）。
+  paths:
+    - /share/      # share 文章页 + 博客根目录附件
+    - /*/share/    # 各文章资源目录下的附件
+```
+
+字段含义：
+
+| 字段 | 作用 |
+|------|------|
+| `url` | 非空时：① 指向 share 文章/附件的链接生成该域名的**绝对 URL**；② 构建时自动生成 Vercel Host 限制规则。留空则链接为相对路径且不生成限制 |
+| `paths` | 该域名允许访问的**内容路径前缀**。支持 `/前缀/` 与 `/*/前缀/`（单段通配）。其余路径一律 404；渲染所需静态资源（`/_astro/`、`/assets/`、`_image`、favicon、OG 图）始终放行，无需列出 |
+
+改完后重新构建（`npm run build`）即可生效——`vercel.json` 的 `rewrites` 由 `scripts/gen-vercel-config.js` 根据配置生成，其余部分保持不变。
+
+## 8. 常见问题
 
 **Q：share 文章会被搜索引擎收录吗？**
 不会主动发现：不出现在 sitemap 和任何列表页。但被公开文章链接后仍可能被爬虫跟进——如需真正保密请用 `draft`。
@@ -166,7 +190,17 @@ standalone 页面同样适用：语言跳转只会发生在**双方都是 standa
 分享路径都是相对路径，直接在 Vercel 项目添加该域名，并在 Cloudflare 加一条 `share` 的 CNAME 记录指向 `cname.vercel-dns.com` 即可，无需改代码。完整步骤（含可选的主站 301 引导配置）见 [DEPLOY.md §自定义分享域名](./DEPLOY.md#自定义分享域名如-share你的域名)。
 
 **Q：能否让 share 域名只响应分享路径？**
-可以。在 `vercel.json` 中按 `Host` 配置一条 rewrite：放行 `/share/*`、`/<文章slug>/share/*` 及必要静态资源（`/_astro/*`、`/assets/*` 等），其余请求一律返回 404。具体配置见 [DEPLOY.md §限制 share 域名只响应分享路径](./DEPLOY.md#限制-share-域名只响应分享路径)。
+可以，直接在 `config.yaml` 中配置，无需手写 Vercel 规则：
+
+```yaml
+share:
+  url: "https://share.你的域名"   # 留空则关闭域名隔离
+  paths:
+    - /share/      # share 文章页 + 博客根目录附件
+    - /*/share/    # 各文章资源目录下的附件
+```
+
+构建时自动生成 Host 限制：该域名只放行 `paths` 中的内容路径（以及渲染必需的静态资源），其余一律 404；分享链接同时变为该域名的绝对 URL。详见 [DEPLOY.md §限制 share 域名只响应分享路径](./DEPLOY.md#限制-share-域名只响应分享路径)。
 
 **Q：`/assets/pseudo/pseudocode.min.js` 报 404？**
 该渲染器文件现已直接纳入仓库（不再依赖构建期生成），请部署包含它的最新提交并强刷浏览器。详见 [DEPLOY.md §常见问题](./DEPLOY.md#常见问题assetspseudopseudocodeminjs-404)。

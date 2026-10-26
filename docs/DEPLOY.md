@@ -84,38 +84,37 @@ https://share.你的域名/share/common-notes.txt                    ← 根目�
 
 ### 限制 share 域名只响应分享路径
 
-在 `vercel.json` 的 `rewrites` 中按 `Host` 匹配，把分享域名上**不属于分享路径的请求**重写到不存在的路径（Vercel 因而返回真实 404）：
+**推荐做法：在 `config.yaml` 中配置**，构建时会自动生成对应的 Vercel 规则（`scripts/gen-vercel-config.js`，已挂入 `npm run build`）：
+
+```yaml
+share:
+  # 分享使用的公开域名。留空则不启用域名隔离（链接保持相对路径）。
+  url: "https://share.你的域名"
+  # 该域名允许访问的内容路径（其余一律 404）。
+  paths:
+    - /share/      # share 文章页 + 博客根目录附件
+    - /*/share/    # 各文章资源目录下的附件
+```
+
+效果：
+
+- `share.url` 非空时，生成器在 `vercel.json` 中写入一条 Host 条件 rewrite：该域名只放行 `paths` 列出的内容路径及渲染所需静态资源，其余请求（首页、`/posts/*`、`/about`、`/admin/*`、`/api/*` 等）一律 404
+- 指向 share 文章/附件的链接自动使用该域名的**绝对 URL**；`share.url` 留空则退回相对链接且不生成限制规则
+- 始终放行的资源（无需在 paths 中列出）：`/assets/`（图标、渲染器）、`/_astro/`（打包 CSS/JS 与优化图片）、`/_image`、`favicon.svg`、`opengraph.jpg`
+- `?lang=zh|en` 查询参数在 rewrite 中保留
+- 路径写法支持 `/前缀/` 与 `/*/前缀/`（单段通配）；修改配置后重新构建即可生效
+
+生成的规则形如：
 
 ```json
 {
-  "rewrites": [
-    {
-      "source": "/((?!share/|assets/|_astro/|_image|favicon\\.svg|opengraph\\.jpg|[^/]+/share/).*)",
-      "has": [{ "type": "header", "key": "host", "value": "share.你的域名" }],
-      "destination": "/__share_not_found__"
-    }
-  ]
+  "source": "/((?!share/|[^/]+/share/|assets/|_astro/|_image|favicon\\.svg|opengraph\\.jpg).*)",
+  "has": [{ "type": "header", "key": "host", "value": "share.你的域名" }],
+  "destination": "/__share_not_found__"
 }
 ```
 
-**放行**（负向前瞻里排除的路径）：
-
-| 路径 | 内容 |
-|------|------|
-| `/share/...` | share 文章页、博客根目录附件 |
-| `/<文章slug>/share/...` | 文章资源目录附件 |
-| `/assets/...` | 图标、伪代码渲染器等静态资源 |
-| `/_astro/...`、`/_image...` | 打包的 CSS/JS 与优化图片（**必须放行，否则分享页没有样式**） |
-| `/favicon.svg`、`/opengraph.jpg` | 站点图标与 OG 图 |
-
-**拦截**：首页、`/posts/*`、`/about`、`/admin/*`、`/api/*`、sitemap、robots 等其余一切路径，一律 404——读者无法从分享域名摸到主站内容。
-
-说明：
-
-- 仅对 `share.你的域名` 生效；主站行为不变（如需主站也屏蔽分享路径，可再加一条同 Host 为主站域名的规则）
-- `?lang=zh|en` 等查询参数在 rewrite 中保留，语言指定不受影响
-- 该规则的放行/拦截决策有单元测试守护（`src/lib/share-domain.test.ts`），修改后请跑 `npm test`
-- 若想隔离得更彻底（只放行某几篇文章），可在 `has` 之外再叠加更细的 `source` 规则，但通常按路径前缀区分已经足够
+> 生成器与放行/拦截决策均有单元测试（`scripts/gen-vercel-config.test.ts`、`src/lib/share-domain.test.ts`），修改后请跑 `npm test` 与 `npm run build`。`vercel.json` 的其余部分（buildCommand、headers 等）保持不变，仅 `rewrites` 由配置生成。
 
 ### 常见问题：`/assets/pseudo/pseudocode.min.js` 404
 
