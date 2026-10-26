@@ -24,7 +24,9 @@ if (existsSync(src)) {
 
 // pseudocode.js (```algorithm fences) is served as a classic script: the
 // library assigns to an undeclared variable, which throws in ESM strict mode
-// but works in sloppy mode. Cached locally like the Font Awesome assets.
+// but works in sloppy mode. The minified file is COMMITTED to the repo under
+// public/assets/pseudo/ so deployments never miss it; this step merely
+// refreshes it from the installed package (run again after upgrades).
 const pseudoSrc = "node_modules/pseudocode/build/pseudocode.min.js";
 const pseudoDest = "public/assets/pseudo";
 
