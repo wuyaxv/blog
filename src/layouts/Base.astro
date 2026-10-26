@@ -96,7 +96,7 @@ const ogImageURL = new URL(ogImage, Astro.site);
     </script>
     <script>
       (function(){
-        document.querySelectorAll('pre:not(.mermaid)').forEach(function(p) {
+        document.querySelectorAll('pre:not(.mermaid):not(.pseudo)').forEach(function(p) {
           var wrapper = document.createElement('div');
           wrapper.className = 'code-wrapper';
           if (p.parentNode) {

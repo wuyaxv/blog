@@ -162,9 +162,12 @@ about:
 ./scripts/write_blog.sh --title "My Post" --lang en my-post
 ```
 
-常用选项：`--tag`（tech/life/math）、`--excerpt`、`--status`（draft/publish）、`--date`、`--no-show-toc`，完整说明见 `./scripts/write_blog.sh --help`。
+常用选项：`--tag`（tech/life/math）、`--excerpt`、`--status`（draft/share/publish）、`--date`、`--no-show-toc`、`--no-date`、`--no-dir`，完整说明见 `./scripts/write_blog.sh --help`。
 
-**文件命名规则（双语文章共用 日期+slug）**：中文版无后缀（`2026-05-01-my-post.md`），英文版加 `-en` 后缀（`2026-05-01-my-post-en.md`），frontmatter 的 `lang` 字段用于区分两者。
+- `--no-date`：生成**无日期文章**——文件名不含日期前缀（`my-post.md`），frontmatter 也不含 `date` 字段，适合数学笔记、定理卡片等不随时间变化的内容
+- `--no-dir`：**不创建资源目录和 `references.bib`**，只写 `.md` 文件本身（适合纯文字、无附件的文章）
+
+**文件命名规则（双语文章共用 日期+slug）**：中文版无后缀（`2026-05-01-my-post.md`），英文版加 `-en` 后缀（`2026-05-01-my-post-en.md`），frontmatter 的 `lang` 字段用于区分两者。无日期文章则为 `my-post.md` / `my-post-en.md`。
 
 **列出文章 / 创建双语镜像**：
 
@@ -252,6 +255,27 @@ $$
 \end{aligned}
 $$
 ```
+
+#### 算法伪代码
+
+````mdx
+```algorithm lineNumber scopeLines
+\begin{algorithm}
+\caption{Euclid's algorithm}
+\begin{algorithmic}
+\REQUIRE Two integers $a \geq b \geq 0$
+\WHILE{$b \neq 0$}
+  \STATE $r \leftarrow a \bmod b$
+  \STATE $a \leftarrow b$
+  \STATE $b \leftarrow r$
+\ENDWHILE
+\RETURN $a$
+\end{algorithmic}
+\end{algorithm}
+```
+````
+
+以论文风格渲染算法：编号标题、三线边框、粗体关键字、行号、作用域竖线、数学公式（KaTeX）。语法为 algorithmicx（`\IF`/`\WHILE`/`\STATE`/`\PROCEDURE` 等），与 algorithm2e 的对照及完整命令列表见 [PSEUDOCODE.md](./PSEUDOCODE.md)。
 
 #### 表格
 
@@ -384,13 +408,13 @@ MDX 支持直接写 HTML 标签。对于目录（TOC），系统会**自动提�
 | # | 字段 | 类型 | 必填 | 默认值 | 说明 |
 |---|------|------|------|--------|------|
 | 1 | `title` | `string` | **是** | — | 文章标题，显示在详情页顶部和博客列表 |
-| 2 | `date` | `YYYY-MM-DD` | **是** | — | 发布日期，用于排序和 RSS |
+| 2 | `date` | `YYYY-MM-DD` | 否 | 无 | 发布日期，用于排序和 RSS；省略即为无日期文章 |
 | 3 | `tag` | `"tech"` \| `"life"` \| `"math"` | **是** | — | 分类标签。`tech`（紫色）、`life`（土黄色）、`math` |
 | 4 | `excerpt` | `string` | **是** | — | 文章摘要，显示在列表页和 RSS |
 | 5 | `lang` | `"zh"` \| `"en"` | 否 | `"zh"` | 文章语言，用于双语配对 |
 | 6 | `showToc` | `boolean` | 否 | `true` | 是否显示右侧目录 |
 | 7 | `toc` | `Array<{id, depth, text}>` | 否 | 自动生成 | 自定义目录，覆盖自动提取 |
-| 8 | `status` | `"publish"` \| `"draft"` | 否 | `"publish"` | 文章状态。`draft` 不会在博客列表、RSS 及详情页中出现 |
+| 8 | `status` | `"publish"` \| `"share"` \| `"draft"` | 否 | `"publish"` | 文章状态。`share` 不在列表/RSS/sitemap 显示，仅可通过 `/share/<slug>` 直达链接访问；`draft` 完全不可访问 |
 | 9 | `nocite` | `Array<string>` | 否 | 无 | 免引用列入文末参考文献的 citekey 列表（网页/博客类资料） |
 | 10 | `license` | `string` | 否 | 无 | 内容许可声明，如 `"CC BY-NC-SA 4.0"`、`"MIT"`，以一行小字显示在正文末尾、参考文献上方 |
 
@@ -405,16 +429,6 @@ title: "Linux 内核调试手记"
 - 显示在文章详情页顶部，以 `<h1>` 渲染
 - 显示在博客列表页的标题位置
 - 用作浏览器标签页标题和 OG 标题
-
-#### `date` — 发布日期
-
-```yaml
-date: 2026-05-01
-```
-
-- 格式必须是 `YYYY-MM-DD`
-- 博客列表按日期倒序排列（最新在前）
-- RSS 使用此日期作为 `<pubDate>`
 
 #### `tag` — 分类标签
 
@@ -443,6 +457,22 @@ excerpt: "通过 ftrace 追踪一次生产环境的内存泄漏，记录排查�
 ---
 
 ### 3.3 可选字段
+
+#### `date` — 发布日期（可选）
+
+```yaml
+date: 2026-05-01
+```
+
+- 格式必须是 `YYYY-MM-DD`
+- 博客列表按日期倒序排列（最新在前）
+- RSS 使用此日期作为 `<pubDate>`
+
+**无日期文章**：省略该字段即可（文件名也不需要日期前缀，如 `my-post.md`）。此时：
+- 文章页与列表卡片不显示日期
+- 列表排序：有日期文章在前（倒序），无日期文章按标题字母序排在最后
+- RSS 条目省略 `<pubDate>`
+- 可用 `./scripts/write_blog.sh --no-date` 直接生成；配合 `--no-dir` 则不创建资源目录
 
 #### `lang` — 文章语言
 
@@ -497,17 +527,18 @@ showToc: false
 #### `status` — 发布状态
 
 ```yaml
-status: draft
+status: share
 ```
 
-控制文章是否对外发布：
+控制文章的可见性：
 
 | 值 | 说明 |
 |---|---|
-| `publish`（默认） | 正常显示在博客列表、RSS、详情页 |
-| `draft` | 文件存在但**完全不对外暴露**——不会出现在任何页面或 RSS 中 |
+| `publish`（默认） | 正常显示在博客列表、RSS、详情页（`/posts/<slug>`） |
+| `share` | **不在**首页列表、RSS、sitemap 中出现，但页面正常渲染，可通过 `/share/<slug>` 直接访问——适合只通过链接分享的笔记、定理卡片等 |
+| `draft` | 文件存在但**完全不对外暴露**——任何 URL 都 404，其目录下的附件也不可下载 |
 
-用法：草稿阶段设为 `draft`，发布前改为 `publish` 或直接删除该行。默认值为 `publish`，省略时等同于已发布。
+用法：草稿阶段设为 `draft`，发布前改为 `publish` 或直接删除该行；只希望通过链接分享的内容设为 `share`。share 文章的交叉引用写法见 [SHARING.md](./SHARING.md)。
 
 #### `nocite` — 免引用参考文献
 

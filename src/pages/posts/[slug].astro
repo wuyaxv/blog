@@ -1,135 +1,30 @@
 ---
-import Base from "../../layouts/Base.astro";
-import Menu from "../../components/Menu.astro";
-import Footer from "../../components/Footer.astro";
-import Toggles from "../../components/Toggles.astro";
-import Toc from "../../components/Toc.astro";
-import PostLangSwitch from "../../components/PostLangSwitch.astro";
-import { getCollection, render } from "astro:content";
-import { formatDate } from "../../lib/utils";
+import PostPage from "../../components/PostPage.astro";
+import { getCollection } from "astro:content";
 import { buildMirrorMap } from "../../lib/post-lang";
 
 export async function getStaticPaths() {
-  const posts = (await getCollection("blog")).filter(
-    (p) => p.data.status !== "draft",
-  );
-  const slugMap = buildMirrorMap(posts);
-  return posts.map((post) => ({
-    params: { slug: post.id },
-    props: { post, altSlug: slugMap.get(post.id) || null },
-  }));
+  const all = await getCollection("blog");
+  // publish posts live at /posts/<slug>; share posts at /share/<slug>;
+  // drafts get no route at all.
+  const posts = all.filter((p) => p.data.status === "publish");
+  const slugMap = buildMirrorMap(all.filter((p) => p.data.status !== "draft"));
+  return posts.map((post) => {
+    const alt = slugMap.get(post.id);
+    const altPost = alt ? all.find((p) => p.id === alt) : null;
+    return {
+      params: { slug: post.id },
+      props: {
+        post,
+        altHref: altPost
+          ? `${altPost.data.status === "share" ? "/share" : "/posts"}/${altPost.id}`
+          : null,
+      },
+    };
+  });
 }
 
-const { post, altSlug } = Astro.props;
-const { Content, headings } = await render(post);
-const { data } = post;
-
-const tocItems = data.toc || headings.map(h => ({
-  id: h.slug,
-  depth: h.depth,
-  text: h.text,
-}));
-const showToc = data.showToc !== false && tocItems.length > 0;
-const postLang = data.lang || "zh";
-const altLang = postLang === "zh" ? "en" : "zh";
-const altLabel = postLang === "zh" ? "Read in English" : "阅读中文版";
-
-const canonicalURL = new URL(`/posts/${post.id}`, Astro.site);
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  headline: data.title,
-  description: data.excerpt,
-  datePublished: data.date.toISOString(),
-  url: canonicalURL.toString(),
-};
+const { post, altHref } = Astro.props;
 ---
 
-<Base title={data.title} description={data.excerpt} ogType="article" publishDate={data.date}>
-  <Toggles />
-  <Menu />
-  <main>
-    <div class="post-layout">
-      {showToc && <Toc items={tocItems} />}
-      <article class="post-content">
-        <Fragment set:html={`<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`} />
-        <a href="/" class="post-back" data-i18n="backToBlog">← Blog</a>
-        <div class="post-header">
-          <div class="post-meta">
-            <time class="post-date" datetime={data.date.toISOString().split("T")[0]}>
-              {formatDate(data.date)}
-            </time>
-            <span class={`post-tag tag-${data.tag}`}>{data.tag}</span>
-          </div>
-          <div class="post-title-row">
-            <h1>{data.title}</h1>
-            {altSlug && (
-              <PostLangSwitch href={`/posts/${altSlug}`} label={altLabel} lang={altLang} />
-            )}
-          </div>
-        </div>
-        <Content />
-      </article>
-    </div>
-  </main>
-  <Footer />
-</Base>
-
-<script>
-  import mermaid from "mermaid";
-
-  // Safety net: wrap any post-content table the build-time plugin could not
-  // see (e.g. JSX tables in MDX) so it scrolls inside its own box instead of
-  // overflowing the page on narrow screens.
-  for (const table of document.querySelectorAll<HTMLTableElement>(
-    ".post-content table",
-  )) {
-    if (table.parentElement?.classList.contains("table-scroll")) continue;
-    const wrapper = document.createElement("div");
-    wrapper.className = "table-scroll";
-    table.before(wrapper);
-    wrapper.appendChild(table);
-  }
-
-  // Original diagram sources, captured before the first render so diagrams
-  // can be re-rendered from scratch when the site theme changes.
-  let mermaidSources: string[] = [];
-  let mermaidRendering = false;
-
-  async function renderMermaidDiagrams() {
-    const blocks = Array.from(
-      document.querySelectorAll<HTMLElement>("pre.mermaid"),
-    );
-    if (blocks.length === 0 || mermaidRendering) return;
-    mermaidRendering = true;
-    try {
-      if (mermaidSources.length === 0) {
-        mermaidSources = blocks.map((el) => el.textContent ?? "");
-      }
-      const dark =
-        document.documentElement.getAttribute("data-theme") === "dark";
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: "strict",
-        theme: dark ? "dark" : "neutral",
-      });
-      blocks.forEach((el, i) => {
-        el.removeAttribute("data-processed");
-        el.textContent = mermaidSources[i] ?? "";
-      });
-      await mermaid.run({ nodes: blocks });
-    } finally {
-      mermaidRendering = false;
-    }
-  }
-
-  renderMermaidDiagrams();
-
-  // Re-render diagrams with a matching mermaid theme on light/dark toggle.
-  new MutationObserver(() => {
-    renderMermaidDiagrams();
-  }).observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-theme"],
-  });
-</script>
+<PostPage post={post} altHref={altHref} />

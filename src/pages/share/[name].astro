@@ -1,0 +1,30 @@
+---
+import PostPage from "../../components/PostPage.astro";
+import { getCollection } from "astro:content";
+import { buildMirrorMap } from "../../lib/post-lang";
+
+// share posts: rendered identically to publish posts, but only reachable at
+// their direct /share/<slug> URL — never listed (index, RSS, sitemap).
+export async function getStaticPaths() {
+  const all = await getCollection("blog");
+  const posts = all.filter((p) => p.data.status === "share");
+  const slugMap = buildMirrorMap(all.filter((p) => p.data.status !== "draft"));
+  return posts.map((post) => {
+    const alt = slugMap.get(post.id);
+    const altPost = alt ? all.find((p) => p.id === alt) : null;
+    return {
+      params: { name: post.id },
+      props: {
+        post,
+        altHref: altPost
+          ? `${altPost.data.status === "share" ? "/share" : "/posts"}/${altPost.id}`
+          : null,
+      },
+    };
+  });
+}
+
+const { post, altHref } = Astro.props;
+---
+
+<PostPage post={post} altHref={altHref} />

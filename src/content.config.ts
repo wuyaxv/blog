@@ -6,12 +6,17 @@ const blog = defineCollection({
   loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/blog" }),
   schema: z.object({
     title: z.string(),
-    date: z.date(),
+    // Optional: undated posts (e.g. timeless notes) omit the date entirely —
+    // no date is shown, list sorting places them after dated posts, and RSS
+    // items omit pubDate. Filenames of undated posts have no date prefix.
+    date: z.date().optional(),
     tag: z.enum(["tech", "life", "math"]),
     excerpt: z.string(),
     lang: z.enum(["zh", "en"]).default("zh"),
     showToc: z.boolean().default(true),
-    status: z.enum(["publish", "draft"]).default("publish"),
+    // share: rendered at /share/<slug> like a normal post, but never listed
+    // (index, RSS, sitemap) — reachable only via direct link from posts.
+    status: z.enum(["publish", "share", "draft"]).default("publish"),
     toc: z
       .array(
         z.object({

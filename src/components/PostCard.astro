@@ -11,9 +11,11 @@ const versions = mirror ? [post, mirror] : [post];
   {versions.map((v) => (
     <div class={mirror ? `post-lang-${v.data.lang || "zh"}` : undefined}>
       <div class="post-meta">
-        <time class="post-date" datetime={v.data.date.toISOString().split("T")[0]}>
-          {formatDate(v.data.date)}
-        </time>
+        {v.data.date && (
+          <time class="post-date" datetime={v.data.date.toISOString().split("T")[0]}>
+            {formatDate(v.data.date)}
+          </time>
+        )}
         <span class={`post-tag tag-${v.data.tag}`}>{v.data.tag}</span>
       </div>
       <h2 class="post-title">
