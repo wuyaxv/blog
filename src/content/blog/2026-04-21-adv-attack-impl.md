@@ -201,7 +201,7 @@ $$
 a (y_k - B_k s_k)^\top s_k = 1\\;,
 $$
 
-假设满足 $y_k - B_k s_k \ne 0$ 且 $(y_k - B_k s_k)^]top s_k \ne 0$，则有
+假设满足 $y_k - B_k s_k \ne 0$ 且 $(y_k - B_k s_k)^\top s_k \ne 0$，则有
 
 $$
 a = \frac{1}{(y_k - B_k s_k)^\top s_k}\\;,\\\\
