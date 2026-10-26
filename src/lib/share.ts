@@ -68,7 +68,13 @@ export function buildPostStatuses(root: string): Map<string, string> {
 
 let statusCache: Map<string, string> | null = null;
 
+// In dev, caches must not go stale: posts, statuses and file references can
+// appear or change while the server is running, so recompute on demand.
+// (Production builds are one-shot, so memoizing there is safe.)
+const DEV = process.env.NODE_ENV !== "production";
+
 export function getPostStatuses(): Map<string, string> {
+  if (DEV) return buildPostStatuses(BLOG_ROOT);
   if (!statusCache) statusCache = buildPostStatuses(BLOG_ROOT);
   return statusCache;
 }
@@ -172,6 +178,7 @@ let manifestCache: ShareManifest | null = null;
 
 /** Every file referenced by at least one non-draft post. */
 export function getShareManifest(): ShareManifest {
+  if (DEV) return buildShareManifest(BLOG_ROOT);
   if (!manifestCache) manifestCache = buildShareManifest(BLOG_ROOT);
   return manifestCache;
 }
