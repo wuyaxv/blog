@@ -11,7 +11,9 @@ const blog = defineCollection({
     excerpt: z.string(),
     lang: z.enum(["zh", "en"]).default("zh"),
     showToc: z.boolean().default(true),
-    status: z.enum(["publish", "draft"]).default("publish"),
+    // share: rendered at /share/<slug> like a normal post, but never listed
+    // (index, RSS, sitemap) — reachable only via direct link from posts.
+    status: z.enum(["publish", "share", "draft"]).default("publish"),
     toc: z
       .array(
         z.object({

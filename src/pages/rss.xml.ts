@@ -4,7 +4,7 @@ import { site as siteConfig } from "../config";
 
 export async function GET(context: { site: URL }) {
   const posts = (await getCollection("blog")).filter(
-    (p) => p.data.status !== "draft",
+    (p) => p.data.status === "publish",
   );
   posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 

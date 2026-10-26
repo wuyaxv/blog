@@ -1,0 +1,172 @@
+---
+import Base from "../layouts/Base.astro";
+import Menu from "../components/Menu.astro";
+import Footer from "../components/Footer.astro";
+import Toggles from "../components/Toggles.astro";
+import Toc from "../components/Toc.astro";
+import PostLangSwitch from "../components/PostLangSwitch.astro";
+import { render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import { formatDate } from "../lib/utils";
+
+// Shared post page used by /posts/<slug> (publish) and /share/<slug> (share).
+interface Props {
+  post: CollectionEntry<"blog">;
+  altHref: string | null;
+}
+
+const { post, altHref } = Astro.props;
+const { Content, headings } = await render(post);
+const { data } = post;
+
+const tocItems = data.toc || headings.map((h) => ({
+  id: h.slug,
+  depth: h.depth,
+  text: h.text,
+}));
+const showToc = data.showToc !== false && tocItems.length > 0;
+const postLang = data.lang || "zh";
+const altLang = postLang === "zh" ? "en" : "zh";
+const altLabel = postLang === "zh" ? "Read in English" : "阅读中文版";
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: data.title,
+  description: data.excerpt,
+  datePublished: data.date.toISOString(),
+  url: canonicalURL.toString(),
+};
+---
+
+<Base title={data.title} description={data.excerpt} ogType="article" publishDate={data.date}>
+  <Toggles />
+  <Menu />
+  <main>
+    <div class="post-layout">
+      {showToc && <Toc items={tocItems} />}
+      <article class="post-content">
+        <Fragment set:html={`<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`} />
+        <a href="/" class="post-back" data-i18n="backToBlog">← Blog</a>
+        <div class="post-header">
+          <div class="post-meta">
+            <time class="post-date" datetime={data.date.toISOString().split("T")[0]}>
+              {formatDate(data.date)}
+            </time>
+            <span class={`post-tag tag-${data.tag}`}>{data.tag}</span>
+          </div>
+          <div class="post-title-row">
+            <h1>{data.title}</h1>
+            {altHref && (
+              <PostLangSwitch href={altHref} label={altLabel} lang={altLang} />
+            )}
+          </div>
+        </div>
+        <Content />
+      </article>
+    </div>
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import mermaid from "mermaid";
+
+  // Safety net: wrap any post-content table the build-time plugin could not
+  // see (e.g. JSX tables in MDX) so it scrolls inside its own box instead of
+  // overflowing the page on narrow screens.
+  for (const table of document.querySelectorAll<HTMLTableElement>(
+    ".post-content table",
+  )) {
+    if (table.parentElement?.classList.contains("table-scroll")) continue;
+    const wrapper = document.createElement("div");
+    wrapper.className = "table-scroll";
+    table.before(wrapper);
+    wrapper.appendChild(table);
+  }
+
+  // ── algorithm2e-style pseudocode blocks (```algorithm fences) ───────
+  // remarkPseudocode (src/lib/pseudocode.ts) turned them into
+  // <pre class="pseudo"> holding LaTeX source; render with pseudocode.js.
+  // The library is loaded as a CLASSIC script from /assets/pseudo (cached
+  // from node_modules by scripts/cache-assets.js): it assigns to an
+  // undeclared variable, which throws under ESM strict mode but works in
+  // sloppy mode. It also needs the KaTeX backend, which arrives deferred
+  // from the CDN — wait for both (bounded) before rendering. On a parse
+  // error the source block is restored (renderElement hides it first).
+  const pseudoBlocks = Array.from(
+    document.querySelectorAll<HTMLElement>("pre.pseudo"),
+  );
+  if (pseudoBlocks.length > 0) {
+    const waitFor = (ready: () => boolean) =>
+      new Promise<boolean>((resolve) => {
+        if (ready()) return resolve(true);
+        const started = Date.now();
+        const timer = setInterval(() => {
+          if (ready() || Date.now() - started > 8000) {
+            clearInterval(timer);
+            resolve(ready());
+          }
+        }, 100);
+      });
+    const script = document.createElement("script");
+    script.src = "/assets/pseudo/pseudocode.min.js";
+    document.head.appendChild(script);
+    const ready = await waitFor(
+      () => Boolean((window as any).katex && (window as any).pseudocode),
+    );
+    if (ready) {
+      for (const el of pseudoBlocks) {
+        try {
+          (window as any).pseudocode.renderElement(el);
+        } catch (err) {
+          console.error("[pseudocode] render failed:", err);
+          el.style.display = "";
+        }
+      }
+    }
+  }
+
+  // Original diagram sources, captured before the first render so diagrams
+  // can be re-rendered from scratch when the site theme changes.
+  let mermaidSources: string[] = [];
+  let mermaidRendering = false;
+
+  async function renderMermaidDiagrams() {
+    const blocks = Array.from(
+      document.querySelectorAll<HTMLElement>("pre.mermaid"),
+    );
+    if (blocks.length === 0 || mermaidRendering) return;
+    mermaidRendering = true;
+    try {
+      if (mermaidSources.length === 0) {
+        mermaidSources = blocks.map((el) => el.textContent ?? "");
+      }
+      const dark =
+        document.documentElement.getAttribute("data-theme") === "dark";
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "strict",
+        theme: dark ? "dark" : "neutral",
+      });
+      blocks.forEach((el, i) => {
+        el.removeAttribute("data-processed");
+        el.textContent = mermaidSources[i] ?? "";
+      });
+      await mermaid.run({ nodes: blocks });
+    } finally {
+      mermaidRendering = false;
+    }
+  }
+
+  renderMermaidDiagrams();
+
+  // Re-render diagrams with a matching mermaid theme on light/dark toggle.
+  new MutationObserver(() => {
+    renderMermaidDiagrams();
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+</script>

@@ -411,7 +411,7 @@ MDX 支持直接写 HTML 标签。对于目录（TOC），系统会**自动提�
 | 5 | `lang` | `"zh"` \| `"en"` | 否 | `"zh"` | 文章语言，用于双语配对 |
 | 6 | `showToc` | `boolean` | 否 | `true` | 是否显示右侧目录 |
 | 7 | `toc` | `Array<{id, depth, text}>` | 否 | 自动生成 | 自定义目录，覆盖自动提取 |
-| 8 | `status` | `"publish"` \| `"draft"` | 否 | `"publish"` | 文章状态。`draft` 不会在博客列表、RSS 及详情页中出现 |
+| 8 | `status` | `"publish"` \| `"share"` \| `"draft"` | 否 | `"publish"` | 文章状态。`share` 不在列表/RSS/sitemap 显示，仅可通过 `/share/<slug>` 直达链接访问；`draft` 完全不可访问 |
 | 9 | `nocite` | `Array<string>` | 否 | 无 | 免引用列入文末参考文献的 citekey 列表（网页/博客类资料） |
 | 10 | `license` | `string` | 否 | 无 | 内容许可声明，如 `"CC BY-NC-SA 4.0"`、`"MIT"`，以一行小字显示在正文末尾、参考文献上方 |
 
@@ -518,17 +518,18 @@ showToc: false
 #### `status` — 发布状态
 
 ```yaml
-status: draft
+status: share
 ```
 
-控制文章是否对外发布：
+控制文章的可见性：
 
 | 值 | 说明 |
 |---|---|
-| `publish`（默认） | 正常显示在博客列表、RSS、详情页 |
-| `draft` | 文件存在但**完全不对外暴露**——不会出现在任何页面或 RSS 中 |
+| `publish`（默认） | 正常显示在博客列表、RSS、详情页（`/posts/<slug>`） |
+| `share` | **不在**首页列表、RSS、sitemap 中出现，但页面正常渲染，可通过 `/share/<slug>` 直接访问——适合只通过链接分享的笔记、定理卡片等 |
+| `draft` | 文件存在但**完全不对外暴露**——任何 URL 都 404，其目录下的附件也不可下载 |
 
-用法：草稿阶段设为 `draft`，发布前改为 `publish` 或直接删除该行。默认值为 `publish`，省略时等同于已发布。
+用法：草稿阶段设为 `draft`，发布前改为 `publish` 或直接删除该行；只希望通过链接分享的内容设为 `share`。share 文章的交叉引用写法见 [SHARING.md](./SHARING.md)。
 
 #### `nocite` — 免引用参考文献
 

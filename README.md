@@ -218,6 +218,7 @@ Navigate to `/admin/login`, enter `ADMIN_PASSWORD`, and access the stats dashboa
 - [Citations](docs/CITATIONS.md) — BibTeX citations, auto-generated reference lists
 - [Pseudocode](docs/PSEUDOCODE.md) — algorithm2e-style pseudocode blocks (pseudocode.js)
 - [License](docs/LICENSE.md) — per-post license declarations (Creative Commons & mainstream licenses)
+- [Sharing](docs/SHARING.md) — share-status posts, cross-post links, file attachments
 
 ## License
 
