@@ -161,3 +161,9 @@ standalone 页面同样适用：语言跳转只会发生在**双方都是 standa
 
 **Q：链接了一个不存在的文章/文件会怎样？**
 链接保持原文不变（点击后 404），构建日志中有 `[share]` 开头的警告指出具体文章和目标。
+
+**Q：如何让分享链接使用独立域名（如 share.我的域名）？**
+分享路径都是相对路径，直接在 Vercel 项目添加该域名，并在 Cloudflare 加一条 `share` 的 CNAME 记录指向 `cname.vercel-dns.com` 即可，无需改代码。完整步骤（含可选的主站 301 引导配置）见 [DEPLOY.md §自定义分享域名](./DEPLOY.md#自定义分享域名如-share你的域名)。
+
+**Q：`/assets/pseudo/pseudocode.min.js` 报 404？**
+该渲染器文件现已直接纳入仓库（不再依赖构建期生成），请部署包含它的最新提交并强刷浏览器。详见 [DEPLOY.md §常见问题](./DEPLOY.md#常见问题assetspseudopseudocodeminjs-404)。
