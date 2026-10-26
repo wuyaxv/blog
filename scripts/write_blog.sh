@@ -41,6 +41,7 @@ DATE=$(date +%Y-%m-%d)
 DATE_EXPLICIT=""
 NO_DATE="false"
 NO_DIR="false"
+STANDALONE="false"
 SLUG=""
 LIST_MODE="false"
 CREATE_OPT_SEEN=""
@@ -76,6 +77,10 @@ OPTIONS:
                          date field in frontmatter (timeless notes)
   --no-dir               Do not create the asset directory or references.bib;
                          only the .md file is written
+  --standalone           Write standalone: true in frontmatter (share posts
+                         only): the page drops the menu, back-to-blog link
+                         and footer so readers cannot reach the rest of the
+                         blog from the shared page
   --list, -L             List posts, pick one, create its bilingual mirror
                          (cannot be combined with a slug or create options)
   --help, -h             Print this help and exit
@@ -113,6 +118,9 @@ EXAMPLES:
 
   # Share-status post (unlisted, reachable at /share/<slug>)
   ./scripts/write_blog.sh --title "Some Theorem" --status share some-theorem
+
+  # Standalone share page: no menu, back link or footer
+  ./scripts/write_blog.sh --title "Some Theorem" --status share --standalone some-theorem
 
   # List posts and create a bilingual mirror of one
   ./scripts/write_blog.sh --list
@@ -444,6 +452,10 @@ while [[ $# -gt 0 ]]; do
             if [[ -z "$CREATE_OPT_SEEN" ]]; then CREATE_OPT_SEEN="$1"; fi
             NO_DIR="true"; shift
             ;;
+        --standalone)
+            if [[ -z "$CREATE_OPT_SEEN" ]]; then CREATE_OPT_SEEN="$1"; fi
+            STANDALONE="true"; shift
+            ;;
         --*)
             echo "Error: unknown option '$1'. Use --help for usage." >&2
             exit 1
@@ -517,6 +529,11 @@ if [[ ! "$STATUS" =~ ^(publish|share|draft)$ ]]; then
     exit 1
 fi
 
+# standalone only takes effect on share posts
+if [[ "$STANDALONE" == "true" && "$STATUS" != "share" ]]; then
+    echo "  ℹ Note: standalone only takes effect when status is share (current: $STATUS)."
+fi
+
 # --no-date cannot be combined with an explicit --date
 if [[ "$NO_DATE" == "true" && -n "$DATE_EXPLICIT" ]]; then
     echo "Error: --no-date cannot be combined with --date." >&2
@@ -559,6 +576,9 @@ if [[ ! -f "$POST_PATH" ]]; then
         echo "lang: ${LANG}"
         echo "showToc: ${SHOW_TOC}"
         echo "status: ${STATUS}"
+        if [[ "$STANDALONE" == "true" ]]; then
+            echo "standalone: true"
+        fi
         echo "---"
         echo ""
     } > "$POST_PATH"

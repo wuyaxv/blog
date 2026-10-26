@@ -17,6 +17,11 @@ const blog = defineCollection({
     // share: rendered at /share/<slug> like a normal post, but never listed
     // (index, RSS, sitemap) — reachable only via direct link from posts.
     status: z.enum(["publish", "share", "draft"]).default("publish"),
+    // Only meaningful for share posts: standalone pages drop the menu, the
+    // "← Blog" back link and the footer, so readers cannot navigate from the
+    // shared page to the rest of the blog. The language switch is kept only
+    // when the mirror post is standalone too.
+    standalone: z.boolean().default(false),
     toc: z
       .array(
         z.object({
