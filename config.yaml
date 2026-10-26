@@ -6,7 +6,7 @@
 site:
   title: Notes From the Underground
   description: personal blog
-  favicon: /favicon.svg
+  favicon: /favicon.png
   og_image: /opengraph.jpg
 
 # ── theme ──────────────────────────────────────────────────────────────────
