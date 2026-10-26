@@ -1,13 +1,14 @@
 ---
-title: "Armijo-Wolfe 准则"
+title: "Armijo-Wolfe 准则笔记"
+date: 2026-10-26
 tag: "math"
 excerpt: ""
 lang: zh
 showToc: true
 status: share
+standalone: True
+license: "CC BY-NC 4.0"
 ---
-
-## Armijo-Wolfe 准则笔记
 
 设函数 $f(x)$ 为二次函数，使用线搜索来求解最小值。在线搜索中需要对当前迭代点进行更新：
 
@@ -15,7 +16,7 @@ $$
 x^{k+1} = x^{k} + \alpha d^k\\;,
 $$
 
-其中 $\alpha \ge 0$ 是迭代的步长，$d^k$ 是迭代方向，设 $d^k$ 满足 $\nabla f(x^k) d^k < 0$，即 $d^k$ 是下降方向。我们用一个辅助函数 $\Phi$ 来描述步长 $\alpha$：
+其中 $\alpha \ge 0$ 是迭代的步长，$d^k$ 是迭代方向，设 $d^k$ 满足 $\nabla f(x^k)^\top d^k < 0$，即 $d^k$ 是下降方向。我们用一个辅助函数 $\Phi$ 来描述步长 $\alpha$：
 
 $$
 \Phi(\alpha) = f(x^{k} + \alpha d^k)\\;,
@@ -27,7 +28,7 @@ $$
 \nabla \Phi(\alpha) = \nabla f(x^{k} + \alpha d^k)^\top d^k\\;,
 $$
 
-### Armijo 准则
+## Armijo 准则
 
 $$
 f(x^k + \alpha d^k) \le f(x^k) + c_1 \alpha \nabla f(x^k)^\top d^k\\;,
@@ -43,14 +44,14 @@ $$
 
 Armijo 准则主要是为了约束每次迭代下降的步长能够确保其能够充分下降，避免下降步长太大导致函数值没有下降甚至上升。
 
-### 弱 Wolfe 准则
+## 弱 Wolfe 准则
 
 Wolfe 准则又称为 Armijo-Wolfe 准则，这里给出弱 Wolfe 准则条件，内容如下：
 
 $$
 \begin{aligned}
 f(x^k + \alpha d^k) \le f(x^k) + c_1 \alpha \nabla f(x^k)^\top d^k\\;, &\qquad\text{(Armijo 准则)}\\\\
-\nabla f(x^k + \alpha d^k)^\top d^k \ge c_2 \nabla_\alpha f(x^k)^\top d^k\\;. &\quad
+\nabla f(x^k + \alpha d^k)^\top d^k \ge c_2 \nabla f(x^k)^\top d^k\\;. &\quad
 \end{aligned}
 $$
 
