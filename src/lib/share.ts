@@ -73,6 +73,11 @@ let statusCache: Map<string, string> | null = null;
 // (Production builds are one-shot, so memoizing there is safe.)
 const DEV = process.env.NODE_ENV !== "production";
 
+// The configured share origin is for PRODUCTION links only. In dev, links
+// must stay relative so clicking them on localhost serves the local files
+// instead of jumping to the production share domain.
+const SHARE_ORIGIN = DEV ? "" : shareConfig.url;
+
 export function getPostStatuses(): Map<string, string> {
   if (DEV) return buildPostStatuses(BLOG_ROOT);
   if (!statusCache) statusCache = buildPostStatuses(BLOG_ROOT);
@@ -133,7 +138,7 @@ export function resolveFileRef(postSlug: string, name: string, root = BLOG_ROOT)
 export function resolvePostRef(
   name: string,
   statuses: Map<string, string> = getPostStatuses(),
-  origin: string = shareConfig.url,
+  origin: string = SHARE_ORIGIN,
 ): { url: string } | null {
   const status = statuses.get(name);
   if (status === "publish") return { url: `/posts/${name}` };
@@ -293,7 +298,7 @@ export function remarkPostLinks(deps: PluginDeps = {}) {
   return (tree: any, file: any) => {
     const statuses = deps.statuses ?? getPostStatuses();
     const root = deps.root ?? BLOG_ROOT;
-    const shareUrl = deps.shareUrl ?? shareConfig.url;
+    const shareUrl = deps.shareUrl ?? SHARE_ORIGIN;
     const postSlug: string | undefined = file?.basename
       ? String(file.basename).replace(POST_FILE_RE, "")
       : undefined;
