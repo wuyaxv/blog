@@ -257,7 +257,7 @@ function rewriteTarget(
   statuses: Map<string, string>,
   root: string,
   warnings: string[],
-): string | null {
+): { url: string; newTab: boolean } | null {
   const ref = classifyRef(rawUrl);
   if (!ref) return null;
   if (ref.kind === "post") {
@@ -268,7 +268,8 @@ function rewriteTarget(
       }
       return null;
     }
-    return resolved.url;
+    // Share posts open in a new tab; publish posts navigate normally.
+    return { url: resolved.url, newTab: statuses.get(ref.name) === "share" };
   }
   const file = resolveFileRef(postSlug, ref.name, root);
   if (!file) {
@@ -278,7 +279,8 @@ function rewriteTarget(
     );
     return null;
   }
-  return `/${file.route}`;
+  // Attachments (code, archives, ...) also open in a new tab.
+  return { url: `/${file.route}`, newTab: true };
 }
 
 export function remarkPostLinks(deps: PluginDeps = {}) {
@@ -307,8 +309,17 @@ export function remarkPostLinks(deps: PluginDeps = {}) {
     // Inline links: [text](target)
     visit(tree, "link", (node: any) => {
       if (typeof node.url !== "string") return;
-      const url = rewriteTarget(node.url, postSlug, statuses, root, warnings);
-      if (url) node.url = url;
+      const resolved = rewriteTarget(node.url, postSlug, statuses, root, warnings);
+      if (!resolved) return;
+      node.url = resolved.url;
+      if (resolved.newTab) {
+        node.data = node.data ?? {};
+        node.data.hProperties = {
+          ...(node.data.hProperties ?? {}),
+          target: "_blank",
+          rel: "noopener noreferrer",
+        };
+      }
     });
 
     // Reference-style links without definitions arrive as plain text:
@@ -323,14 +334,17 @@ export function remarkPostLinks(deps: PluginDeps = {}) {
       let last = 0;
       let matched = false;
       for (const m of value.matchAll(REF_LINK_RE)) {
-        const url = rewriteTarget(m[2], postSlug, statuses, root, warnings);
-        if (!url) continue; // leave the literal text alone
+        const resolved = rewriteTarget(m[2], postSlug, statuses, root, warnings);
+        if (!resolved) continue; // leave the literal text alone
         matched = true;
         if (m.index > last) parts.push({ type: "text", value: value.slice(last, m.index) });
         parts.push({
           type: "link",
           title: null,
-          url,
+          url: resolved.url,
+          data: resolved.newTab
+            ? { hProperties: { target: "_blank", rel: "noopener noreferrer" } }
+            : undefined,
           children: [{ type: "text", value: m[1] }],
         });
         last = m.index + m[0].length;
