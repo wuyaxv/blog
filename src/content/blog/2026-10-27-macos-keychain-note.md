@@ -5,7 +5,7 @@ tag: "tech"
 excerpt: "一种更加优雅的密钥管理方式"
 lang: zh
 showToc: false
-status: draft
+status: publish
 ---
 
 在本地开发中，把 API Key 直接写进 .env 或代码里并不安全。macOS 自带的 `security` 命令行工具可以直接与系统钥匙串（Keychain）交互，把密钥加密保存，避免明文暴露在配置文件中。
