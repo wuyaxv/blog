@@ -451,20 +451,6 @@ def evaluate_fgsm(model, test_loader, device):
 ![](fgsm_mnist_asr.svg)![](fgsm_mnist_accuracy.svg)
 :::
 
-```
-(venv) ai_sec/fgsm » python3 ./fgsm_impl.py
-Using device: mps
-Evaluating FGSM: 100%|█████████████████████████████████████████████████████████████████| 157/157 [00:14<00:00, 11.20it/s]
-Clean Accuracy: 0.9911
-epsilon=0.00 | Adversarial Accuracy=0.9911 | ASR=0.0000
-epsilon=0.05 | Adversarial Accuracy=0.9590 | ASR=0.0324
-epsilon=0.10 | Adversarial Accuracy=0.8692 | ASR=0.1230
-epsilon=0.15 | Adversarial Accuracy=0.6818 | ASR=0.3121
-epsilon=0.20 | Adversarial Accuracy=0.4089 | ASR=0.5874
-epsilon=0.25 | Adversarial Accuracy=0.2025 | ASR=0.7957
-epsilon=0.30 | Adversarial Accuracy=0.0983 | ASR=0.9008
-```
-
 实验结果验证了 Goodfellow 等人的线性化解释，随着扰动幅度 $\epsilon$ 增大，模型在对抗样本上的准确率也相对应地下降，当 $\epsilon$ = 0.3 时，模型分类准确率已经降到 10% 以下，不过图像的扰动也变得更加容易察觉。
 
 ### CLIP | CIFAR-100 实验结果
@@ -480,21 +466,6 @@ epsilon=0.30 | Adversarial Accuracy=0.0983 | ASR=0.9008
 :::gallery[攻击成功率和分类准确度随epsilon的变化]
 ![](clip_cifar100_fgsm_asr.svg)![](clip_cifar100_fgsm_accuracy.svg)
 :::
-
-```
-root@autodl-container-stz1h5y5jx-61b23d4b:~/autodl-tmp# python3 ./clip_cifar100_fgsm.py
-Using device: cuda
-Cache dir: /root/autodl-tmp/mount
-Loading weights: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 398/398 [00:00<00:00, 32650.07it/s]
-Evaluating FGSM (CLIP/CIFAR-100): 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 157/157 [00:50<00:00,  3.13it/s]
-Clean Accuracy: 0.6120
-epsilon=0.0000 | Adv Acc=0.6120 | ASR=0.0000
-epsilon=0.0039 | Adv Acc=0.1357 | ASR=0.7783
-epsilon=0.0078 | Adv Acc=0.0951 | ASR=0.8446
-epsilon=0.0157 | Adv Acc=0.0865 | ASR=0.8588
-epsilon=0.0314 | Adv Acc=0.0884 | ASR=0.8560
-epsilon=0.0627 | Adv Acc=0.1012 | ASR=0.8425
-```
 
 #### FGSM 的攻击脆弱性来源
 
