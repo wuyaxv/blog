@@ -35,7 +35,7 @@ Vercel 是当前默认部署平台，配置文件已开箱即用。
 
 ### 自定义分享域名（如 share.你的域名）
 
-分享路径（`/share/<slug>`、`/<文章slug>/share/<文件>`）都是**相对路径**，天然支持多域名，无需修改代码。把 `share.你的域名` 作为第二个域名挂到同一项目即可：
+分享文章源文件位于 `src/content/blog/share/`，但对外路径（`/share/<slug>`、`/<文章slug>/share/<文件>`）不包含这个源目录前缀，且都是**相对路径**，天然支持多域名，无需修改代码。把 `share.你的域名` 作为第二个域名挂到同一项目即可：
 
 **1. Vercel 添加域名**：项目 → **Settings → Domains → Add**，输入 `share.你的域名`。
 
@@ -54,7 +54,7 @@ Vercel 是当前默认部署平台，配置文件已开箱即用。
 https://share.你的域名/share/2026-04-13-math-description         ← share 文章
 https://share.你的域名/share/2026-04-13-math-description?lang=zh  ← 指定语言
 https://share.你的域名/<文章slug>/share/verify.py                ← 文章附件
-https://share.你的域名/share/common-notes.txt                    ← 根目录附件
+https://share.你的域名/share/common-notes.txt                    ← 公共附件
 ```
 
 默认两个域名都能访问全站（`blog.你的域名/share/...` 与 `share.你的域名/...` 均有效）；share 文章本就不在列表/RSS/sitemap 中，通常这样就够了。
@@ -92,7 +92,7 @@ share:
   url: "https://share.你的域名"
   # 该域名允许访问的内容路径（其余一律 404）。
   paths:
-    - /share/      # share 文章页 + 博客根目录附件
+    - /share/      # share 目录文章页 + 公共附件
     - /*/share/    # 各文章资源目录下的附件
 ```
 
@@ -100,7 +100,7 @@ share:
 
 | 路径 | 结果 |
 |------|------|
-| `/share/...`（share 文章、根目录附件）、`/<文章slug>/share/...`（文章目录附件） | ✅ 放行 |
+| `/share/...`（share 目录文章、公共附件）、`/<文章slug>/share/...`（文章目录附件） | ✅ 放行 |
 | `/assets/*`（图标、渲染器）、`/_astro/*`（CSS/JS/优化图片）、`/_image*`、`/favicon.svg`、`/opengraph.jpg` | ✅ 放行（**必须放行，否则分享页没有样式**） |
 | `/`、`/posts/*`、`/about`、`/admin/*`、`/api/*`、sitemap、robots 等其余一切路径 | ❌ 一律 404 |
 

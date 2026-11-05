@@ -11,6 +11,7 @@ wuyaxv is a personal blog built with Astro 7, deployed on Vercel with Docker sup
 | Capability | Implementation |
 |---|---|
 | Blog | MDX (Markdown + KaTeX math + Shiki syntax highlighting), Content Layer API |
+| Sharing | Directory-driven unlisted posts in `src/content/blog/share/`, optional standalone navigation isolation, referenced-file allowlist |
 | Visit tracking | Self-hosted PV/UV tracking, opt-in via `tracking.enabled` in config |
 | Admin dashboard | ECharts 6: timeline, geo distribution, page ranking, realtime feed |
 | Internationalization | Chinese/English UI toggle, cookie-persisted, `data-i18n` attribute-driven |
@@ -214,7 +215,8 @@ site/
 │   ├── content.config.ts              # Content Collection schema (Zod, Content Layer API)
 │   ├── env.d.ts                       # TypeScript env declarations
 │   ├── content/
-│   │   └── blog/                      # MDX blog posts (Content Collection)
+│   │   └── blog/                      # Public MDX posts (Content Collection)
+│   │       └── share/                 # Unlisted posts + their asset directories; drafts remain inaccessible
 │   ├── components/                    # Astro components
 │   │   ├── Nav.astro                  # Navigation links — i18n-aware
 │   │   ├── Menu.astro                 # Mobile menu toggle
@@ -222,7 +224,7 @@ site/
 │   │   ├── ContactList.astro          # Contact links: icon mode (FA/SVG) or text mode
 │   │   ├── ThemeToggle.astro          # Dark/light toggle (localStorage)
 │   │   ├── LangToggle.astro           # Chinese/English toggle with inline i18n script
-│   │   ├── Toggles.astro              # Wrapper for ThemeToggle + LangToggle (fixed position)
+│   │   ├── Toggles.astro              # Theme + language; stays visible on mobile standalone share pages
 │   │   ├── PostList.astro             # Blog post list (iterates PostCard)
 │   │   ├── PostCard.astro             # Single post card (date, tag, title, excerpt)
 │   │   ├── PostLangSwitch.astro       # Language-switch link in post header
@@ -249,6 +251,9 @@ site/
 │   │   ├── citation.test.ts          # Citation module unit tests
 │   │   ├── post-image.ts             # Post-local image resolution + -dark theme variants
 │   │   ├── post-image.test.ts        # Post image plugin unit tests
+│   │   ├── post-location.ts           # share/ detection, external slugs, post URLs, standalone predicate
+│   │   ├── post-lang.ts               # Bilingual mirror pairing (ignores the share/ visibility prefix)
+│   │   ├── share.ts                   # Cross-post links + referenced-attachment allowlist for both content roots
 │   │   └── utils.ts                   # Date formatting, slugify
 │   ├── pages/                         # File-based routing
 │   │   ├── index.astro                # Home page: post list
@@ -256,7 +261,11 @@ site/
 │   │   ├── 404.astro                  # Custom 404 (i18n-aware)
 │   │   ├── rss.xml.ts                 # RSS feed endpoint
 │   │   ├── posts/
-│   │   │   └── [slug].astro           # Dynamic blog post page
+│   │   │   └── [slug].astro           # Public post page (blog root, status != draft)
+│   │   ├── share/
+│   │   │   ├── [name].astro           # Unlisted post page (share/, non-draft only)
+│   │   │   └── [name].ts              # Allowlisted public attachments
+│   │   ├── [post]/share/[file].ts     # Allowlisted post-directory attachments
 │   │   ├── admin/
 │   │   │   ├── login.astro            # Admin login form
 │   │   │   └── stats.astro            # Admin dashboard (ECharts)
@@ -297,6 +306,7 @@ config.yaml ──(YAML parse)──→ src/config.ts ──(typed exports)─�
 | `Contact[]` | `contacts` | ContactList.astro |
 | `FooterConfig` | `footer` | Footer.astro |
 | `TrackingConfig` | `tracking` | db.ts (async `isTrackingEnabled()`) |
+| `ShareConfig` | `share` | Vercel share-domain middleware generation |
 
 ### 5.2 Environment Variables
 
@@ -381,7 +391,7 @@ The script copies only the two weights used by contact icons (`fa-brands`, `fa-s
 
 **Data Flow:**
 
-1. **Blog content:** MDX files → Content Collections → static HTML at build → Vercel CDN
+1. **Blog content:** MDX files → Content Collections → static HTML at build → Vercel CDN. Collection ids retain `share/`; `post-location.ts` strips that prefix from external URLs. Root `publish` posts use `/posts/<slug>` and feeds/listings, non-draft `share/` posts use only `/share/<slug>`, and drafts have no page or attachment routes.
 2. **Visit tracking:** Client JS → `POST /api/visit` → serverless function → `lib/visit.ts` (bot check + geo lookup + IP hash) → Turso INSERT
 3. **Admin dashboard:** Login form → client-side `SHA-256(password)` → `sessionStorage` → all `/api/stats/*` calls include `Authorization: Bearer <hash>` → `lib/auth.ts` verifies → `lib/stats.ts` queries Turso → JSON → ECharts renders
 4. **Configuration:** `config.yaml` → `src/config.ts` (parsed at startup) → all components import typed config

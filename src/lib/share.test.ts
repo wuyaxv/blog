@@ -22,8 +22,9 @@ let root: string;
 
 beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), "share-test-"));
-  const post = (name: string, fm: string, body: string) =>
-    writeFileSync(join(root, `${name}.md`), `---\n${fm}\n---\n\n${body}\n`);
+  mkdirSync(join(root, "share"));
+  const post = (name: string, fm: string, body: string, dir = root) =>
+    writeFileSync(join(dir, `${name}.md`), `---\n${fm}\n---\n\n${body}\n`);
 
   post(
     "2026-01-01-pub",
@@ -35,17 +36,39 @@ beforeAll(() => {
       "and a ref-style [定理引用][2026-01-02-shared] link.",
     ].join(" "),
   );
-  post("2026-01-02-shared", 'title: Shared\ndate: 2026-01-02\ntag: tech\nexcerpt: x\nstatus: share', "Shared body.");
+  post(
+    "2026-01-02-shared",
+    'title: Shared\ndate: 2026-01-02\ntag: tech\nexcerpt: x\nstatus: publish',
+    "Shared body with [code](shared.py), [common](shared-common.txt), and [legacy common](common.txt).",
+    join(root, "share"),
+  );
   post("2026-01-03-draft", 'title: Draft\ndate: 2026-01-03\ntag: tech\nexcerpt: x\nstatus: draft', "Draft links [s](secret.py).");
   post("2026-01-04-other-pub", 'title: Other\ndate: 2026-01-04\ntag: tech\nexcerpt: x', "No status → publish default.");
+  post(
+    "2026-01-05-legacy-share",
+    'title: Legacy\ntag: tech\nexcerpt: x\nstatus: share',
+    "The old frontmatter share value no longer controls visibility.",
+  );
+  post(
+    "2026-01-06-shared-draft",
+    'title: Shared draft\ntag: tech\nexcerpt: x\nstatus: draft',
+    "Draft links [s](shared-secret.py).",
+    join(root, "share"),
+  );
 
   mkdirSync(join(root, "2026-01-01-pub"));
   writeFileSync(join(root, "2026-01-01-pub", "impl.py"), "print('hi')\n");
   mkdirSync(join(root, "2026-01-03-draft"));
   writeFileSync(join(root, "2026-01-03-draft", "secret.py"), "secret\n");
+  mkdirSync(join(root, "share", "2026-01-02-shared"));
+  writeFileSync(join(root, "share", "2026-01-02-shared", "shared.py"), "print('shared')\n");
+  mkdirSync(join(root, "share", "2026-01-06-shared-draft"));
+  writeFileSync(join(root, "share", "2026-01-06-shared-draft", "shared-secret.py"), "secret\n");
   writeFileSync(join(root, "common.txt"), "shared file\n");
   writeFileSync(join(root, "orphan.py"), "never referenced\n");
   writeFileSync(join(root, "bundle.zip"), "PK\x03\x04 fake\n");
+  writeFileSync(join(root, "share", "shared-common.txt"), "share root file\n");
+  writeFileSync(join(root, "share", "orphan.py"), "never referenced\n");
 });
 
 // ── classifyRef ────────────────────────────────────────────────────────────
@@ -71,55 +94,117 @@ describe("classifyRef", () => {
 // ── statuses / resolution ──────────────────────────────────────────────────
 
 describe("buildPostStatuses", () => {
-  it("reads status from frontmatter with publish as default", () => {
+  it("derives share from the directory and publish/draft from frontmatter", () => {
     const s = buildPostStatuses(root);
     expect(s.get("2026-01-01-pub")).toBe("publish");
-    expect(s.get("2026-01-02-shared")).toBe("share");
+    expect(s.get("share/2026-01-02-shared")).toBe("share");
     expect(s.get("2026-01-03-draft")).toBe("draft");
+    expect(s.get("share/2026-01-06-shared-draft")).toBe("draft");
     expect(s.get("2026-01-04-other-pub")).toBe("publish");
+  });
+
+  it("does not enable sharing through legacy frontmatter", () => {
+    expect(buildPostStatuses(root).get("2026-01-05-legacy-share")).toBe("publish");
   });
 });
 
 describe("resolvePostRef", () => {
-  it("maps publish → /posts, share → /share (always relative)", () => {
+  it("maps publish → /posts and share-directory posts → /share", () => {
     const s = buildPostStatuses(root);
     expect(resolvePostRef("2026-01-01-pub", s)?.url).toBe("/posts/2026-01-01-pub");
     expect(resolvePostRef("2026-01-02-shared", s)?.url).toBe("/share/2026-01-02-shared");
+    expect(resolvePostRef("2026-01-05-legacy-share", s)?.url).toBe("/posts/2026-01-05-legacy-share");
   });
-  it("rejects drafts and unknown slugs", () => {
+
+  it("rejects public drafts, share-directory drafts and unknown slugs", () => {
     const s = buildPostStatuses(root);
     expect(resolvePostRef("2026-01-03-draft", s)).toBeNull();
+    expect(resolvePostRef("2026-01-06-shared-draft", s)).toBeNull();
     expect(resolvePostRef("no-such-post", s)).toBeNull();
   });
 });
 
 describe("resolveFileRef", () => {
-  it("prefers the post asset dir over the blog root", () => {
+  it("prefers a public post's asset dir over the blog root", () => {
     expect(resolveFileRef("2026-01-01-pub", "impl.py", root)?.route).toBe("2026-01-01-pub/share/impl.py");
     expect(resolveFileRef("2026-01-01-pub", "common.txt", root)?.route).toBe("share/common.txt");
     expect(resolveFileRef("2026-01-01-pub", "nope.py", root)).toBeNull();
+  });
+
+  it("resolves share-post assets and share-root files without exposing the source prefix in URLs", () => {
+    const own = resolveFileRef("share/2026-01-02-shared", "shared.py", root);
+    expect(own?.route).toBe("2026-01-02-shared/share/shared.py");
+    expect(own?.absPath).toBe(join(root, "share", "2026-01-02-shared", "shared.py"));
+
+    const common = resolveFileRef("share/2026-01-02-shared", "shared-common.txt", root);
+    expect(common?.route).toBe("share/shared-common.txt");
+    expect(common?.absPath).toBe(join(root, "share", "shared-common.txt"));
+  });
+
+  it("keeps blog-root common files available to migrated share posts", () => {
+    expect(resolveFileRef("share/2026-01-02-shared", "common.txt", root)?.route).toBe("share/common.txt");
   });
 });
 
 // ── manifest (allowlist) ───────────────────────────────────────────────────
 
 describe("buildShareManifest", () => {
-  it("allowlists only referenced files", () => {
+  function collisionPost(dir: string, slug: string) {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, `${slug}.md`),
+      "---\nstatus: publish\n---\n\n[data](data.txt)\n",
+    );
+  }
+
+  it("allowlists referenced files from both public and share-directory posts", () => {
     const manifest = buildShareManifest(root);
-    expect(manifest.rootFiles.map((f) => f.name)).toEqual(["common.txt"]);
-    expect(manifest.postFiles.map((f) => `${f.postSlug}/${f.name}`)).toEqual(["2026-01-01-pub/impl.py"]);
+    expect(manifest.rootFiles.map((f) => f.name)).toEqual(["common.txt", "shared-common.txt"]);
+    expect(manifest.postFiles.map((f) => `${f.postSlug}/${f.name}`)).toEqual([
+      "2026-01-01-pub/impl.py",
+      "2026-01-02-shared/shared.py",
+    ]);
   });
 
-  it("never serves unreferenced or draft-owned files", () => {
+  it("never serves unreferenced files or files owned by either kind of draft", () => {
     const manifest = buildShareManifest(root);
     const all = [...manifest.rootFiles, ...manifest.postFiles].map((f) => f.name);
     expect(all).not.toContain("orphan.py");
     expect(all).not.toContain("secret.py");
+    expect(all).not.toContain("shared-secret.py");
   });
 
   it("warns about missing files", () => {
     const manifest = buildShareManifest(root);
     expect(manifest.warnings.some((w) => w.includes("nope.py"))).toBe(true);
+  });
+
+  it("rejects different common files that claim the same /share/<name> route", () => {
+    const collisionRoot = mkdtempSync(join(tmpdir(), "share-common-collision-"));
+    const publicDir = collisionRoot;
+    const shareDir = join(collisionRoot, "share");
+    collisionPost(publicDir, "public");
+    collisionPost(shareDir, "shared");
+    writeFileSync(join(publicDir, "data.txt"), "public\n");
+    writeFileSync(join(shareDir, "data.txt"), "share\n");
+
+    const build = () => buildShareManifest(collisionRoot);
+    expect(build).toThrow("Attachment route collision at /share/data.txt");
+    expect(build).toThrow(join(publicDir, "data.txt"));
+    expect(build).toThrow(join(shareDir, "data.txt"));
+  });
+
+  it("rejects same-slug post assets that claim the same attachment route", () => {
+    const collisionRoot = mkdtempSync(join(tmpdir(), "share-post-collision-"));
+    for (const dir of [collisionRoot, join(collisionRoot, "share")]) {
+      collisionPost(dir, "same-post");
+      mkdirSync(join(dir, "same-post"), { recursive: true });
+      writeFileSync(join(dir, "same-post", "data.txt"), `${dir}\n`);
+    }
+
+    expect(() => buildShareManifest(collisionRoot)).toThrow(
+      "Attachment route collision at /same-post/share/data.txt",
+    );
   });
 });
 
@@ -149,7 +234,10 @@ function render(md: string, slug = "2026-01-01-pub"): string {
     .use(remarkParse)
     .use(remarkPostLinks, { statuses, root })
     .use(remarkRehype);
-  const tree = processor.runSync(processor.parse(md), { basename: `${slug}.md` } as any);
+  const tree = processor.runSync(processor.parse(md), {
+    path: join(root, `${slug}.md`),
+    basename: `${slug.split("/").pop()}.md`,
+  } as any);
   return toHtml(tree as any);
 }
 
@@ -164,7 +252,6 @@ describe("remarkPostLinks", () => {
     const html = render("[a](2026-01-02-shared) and [b](2026-01-04-other-pub)");
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
-    // only the share link carries the new-tab attributes
     expect(html).toContain('<a href="/share/2026-01-02-shared" target="_blank" rel="noopener noreferrer">a</a>');
     expect(html).toContain('<a href="/posts/2026-01-04-other-pub">b</a>');
   });
@@ -173,23 +260,33 @@ describe("remarkPostLinks", () => {
     const html = render("[code](impl.py) and [f](common.txt)");
     expect(html).toContain('href="/2026-01-01-pub/share/impl.py"');
     expect(html).toContain('href="/share/common.txt"');
-    // attachments open in a new tab as well
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
   });
 
+  it("rewrites links inside share posts against the share directory", () => {
+    const html = render(
+      "[code](shared.py) and [common](shared-common.txt)",
+      "share/2026-01-02-shared",
+    );
+    expect(html).toContain('href="/2026-01-02-shared/share/shared.py"');
+    expect(html).toContain('href="/share/shared-common.txt"');
+  });
+
   it("rewrites reference-style links without definitions", () => {
     const html = render("见 [定理引用][2026-01-02-shared] 完毕");
+    expect(html).toContain('href="/share/2026-01-02-shared"');
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain("见 ");
     expect(html).toContain(" 完毕");
   });
 
-  it("leaves links to drafts untouched", () => {
-    const html = render("[d](2026-01-03-draft)");
+  it("leaves links to public and share-directory drafts untouched", () => {
+    const html = render("[d](2026-01-03-draft) [s](2026-01-06-shared-draft)");
     expect(html).toContain('href="2026-01-03-draft"');
-    expect(html).not.toContain("/share/2026-01-03-draft");
+    expect(html).toContain('href="2026-01-06-shared-draft"');
+    expect(html).not.toContain("/share/2026-01-06-shared-draft");
   });
 
   it("leaves unknown slugs, external URLs and anchors untouched", () => {
@@ -217,13 +314,22 @@ describe("remarkPostLinks", () => {
     expect(html).not.toContain("share.wuyaxu.com");
   });
 
-  it("warns with both search paths when a file is missing", () => {
+  it("warns with both search paths when a public-post file is missing", () => {
     const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
     render("[test](fgsm_inpl.py)");
     const messages = spy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(messages).toContain('file "fgsm_inpl.py" not found');
     expect(messages).toContain(join(root, "2026-01-01-pub", "fgsm_inpl.py"));
     expect(messages).toContain(join(root, "fgsm_inpl.py"));
+    spy.mockRestore();
+  });
+
+  it("warns with share-directory search paths when a share-post file is missing", () => {
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render("[test](missing.py)", "share/2026-01-02-shared");
+    const messages = spy.mock.calls.map((c) => String(c[0])).join("\n");
+    expect(messages).toContain(join(root, "share", "2026-01-02-shared", "missing.py"));
+    expect(messages).toContain(join(root, "share", "missing.py"));
     spy.mockRestore();
   });
 

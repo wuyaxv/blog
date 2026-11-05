@@ -241,9 +241,18 @@ describe("resolveBibPath", () => {
     expect(result).toContain("src/content/blog/hello..world/references.bib");
   });
 
-  it("rejects slash in slug and returns null", () => {
-    const result = resolveBibPath("a/b");
-    expect(result).toBeNull();
+  it("resolves share-post bibliographies inside the share directory", () => {
+    const result = resolveBibPath("share/test-post");
+    expect(result!.endsWith(
+      "src/content/blog/share/test-post/references.bib",
+    )).toBe(true);
+  });
+
+  it("rejects arbitrary nested paths in slug and returns null", () => {
+    expect(resolveBibPath("a/b")).toBeNull();
+    expect(resolveBibPath("share/a/b")).toBeNull();
+    expect(resolveBibPath("share/../a")).toBeNull();
+    expect(resolveBibPath("share\\a")).toBeNull();
   });
 
   it("returns null for empty slug", () => {
@@ -589,6 +598,24 @@ describe("rehypeCitationPlugin", () => {
     expect(serialized).toContain("Override, Author");
     expect(serialized).toContain("Per-Post Override");
     expect(serialized).toContain("csl-bib-body");
+  });
+
+  it("share vfile.path loads the bibliography from its share asset directory", () => {
+    const read = vi.mocked(readFileSync)
+      .mockImplementationOnce(() => SAMPLE_BIB)
+      .mockImplementationOnce(() => SAMPLE_BIB)
+      .mockImplementationOnce(() => perPostOverride);
+
+    const plugin = rehypeCitationPlugin();
+    const tree = createRoot([
+      createParagraph([createTextNode("[@lamport1978time].")]),
+    ]);
+    plugin(tree, {
+      path: "/Users/wuyaxu/WorkSpace/site/src/content/blog/share/test-post.md",
+    });
+
+    expect(JSON.stringify(tree)).toContain("Per-Post Override");
+    expect(read.mock.calls.at(-1)?.[0]).toContain("src/content/blog/share/test-post/references.bib");
   });
 
   it("non-blog vfile.path uses global entries only", () => {

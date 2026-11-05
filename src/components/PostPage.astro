@@ -8,6 +8,7 @@ import PostLangSwitch from "../components/PostLangSwitch.astro";
 import { render } from "astro:content";
 import type { CollectionEntry } from "astro:content";
 import { formatDate } from "../lib/utils";
+import { isStandaloneShare } from "../lib/post-location";
 
 // Shared post page used by /posts/<slug> (publish) and /share/<slug> (share).
 interface Props {
@@ -21,7 +22,7 @@ const { data } = post;
 
 // Standalone share pages: no menu, no back-to-blog link, no footer — the
 // page gives readers no path to the rest of the blog.
-const standalone = data.status === "share" && data.standalone === true;
+const standalone = isStandaloneShare(post);
 
 const tocItems = data.toc || headings.map((h) => ({
   id: h.slug,
@@ -58,7 +59,7 @@ const jsonLd = {
       })();
     </script>
   )}
-  <Toggles />
+  <Toggles alwaysVisibleOnMobile={standalone} />
   {!standalone && <Menu />}
   <main>
     <div class="post-layout">

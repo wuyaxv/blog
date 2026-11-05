@@ -199,10 +199,13 @@ const BLOG_ROOT = resolve(process.cwd(), "src/content/blog");
 
 export function resolveBibPath(slug: string | null): string | null {
   if (slug === null) return join(BLOG_ROOT, "references.bib");
-  if (!slug || slug.includes("/")) return null;
+  if (!slug || slug.includes("\\")) return null;
   const parts = slug.split("/");
-  if (parts.some((p) => p === "..")) return null;
-  return join(BLOG_ROOT, slug, "references.bib");
+  // Share posts retain `share/` in their collection id so their article-level
+  // bibliography stays beside them in src/content/blog/share/<slug>/.
+  if (parts.length > 2 || (parts.length === 2 && parts[0] !== "share")) return null;
+  if (parts.some((p) => !p || p === "." || p === "..")) return null;
+  return join(BLOG_ROOT, ...parts, "references.bib");
 }
 
 // ── File loading ───────────────────────────────────────────────────────────

@@ -664,6 +664,8 @@ hr {
 
 @media (max-width: 640px) {
   .page-nav, .toggles { display: none; }
+  /* Standalone share pages have no menu drawer to supply these controls. */
+  .toggles.toggles-mobile-visible { display: flex; }
   .content-container, .post-layout { padding-top: 2.5rem; }
 }
 

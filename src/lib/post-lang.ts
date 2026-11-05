@@ -1,3 +1,5 @@
+import { postSlug } from "./post-location";
+
 /**
  * Bilingual mirror pairing for blog posts.
  *
@@ -24,7 +26,10 @@ export function postLang(post: PostLangLike): PostLang {
  * stripped only from English posts — a Chinese post keeps its id as-is.
  */
 export function basePostId(post: PostLangLike): string {
-  return postLang(post) === "en" ? post.id.replace(/-en$/, "") : post.id;
+  // The share directory is a visibility boundary, not part of the filename
+  // slug, so moving a mirror into or out of it does not break pairing.
+  const id = postSlug(post.id);
+  return postLang(post) === "en" ? id.replace(/-en$/, "") : id;
 }
 
 /**

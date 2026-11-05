@@ -89,11 +89,20 @@ describe("write_blog.sh", () => {
     expect(r.output).toContain("--no-date cannot be combined with --date");
   });
 
-  it("accepts the share status", () => {
-    const r = run("--title X --status share my-post");
+  it("--share creates the post and assets in share/ without share frontmatter", () => {
+    const r = run("--title X --share --status publish my-post");
     expect(r.code).toBe(0);
     const today = new Date().toISOString().slice(0, 10);
-    expect(post(`${today}-my-post.md`)).toContain("status: share");
+    const file = `share/${today}-my-post.md`;
+    expect(post(file)).toContain("status: publish");
+    expect(post(file)).not.toContain("status: share");
+    expect(existsSync(join(blogDir, "share", `${today}-my-post`, "references.bib"))).toBe(true);
+  });
+
+  it("rejects the removed share status with guidance to use --share", () => {
+    const r = run("--title X --status share my-post");
+    expect(r.code).toBe(1);
+    expect(r.output).toContain("Use --share");
   });
 
   it("rejects an invalid status", () => {
@@ -113,12 +122,12 @@ describe("write_blog.sh", () => {
     expect(mirror).not.toContain("date:");
   });
 
-  it("--standalone writes standalone: true into frontmatter", () => {
-    const r = run("--title X --status share --standalone my-note");
+  it("--share --standalone writes standalone frontmatter in the share directory", () => {
+    const r = run("--title X --share --standalone my-note");
     expect(r.code).toBe(0);
     const today = new Date().toISOString().slice(0, 10);
-    const fm = post(`${today}-my-note.md`);
-    expect(fm).toContain("status: share");
+    const fm = post(`share/${today}-my-note.md`);
+    expect(fm).toContain("status: draft");
     expect(fm).toContain("standalone: true");
   });
 
@@ -129,9 +138,28 @@ describe("write_blog.sh", () => {
     expect(post(`${today}-my-post.md`)).not.toContain("standalone");
   });
 
-  it("notes that standalone only applies to share posts", () => {
+  it("notes that standalone only applies with --share", () => {
     const r = run("--title X --standalone my-post");
     expect(r.code).toBe(0);
-    expect(r.output).toContain("only takes effect when status is share");
+    expect(r.output).toContain("only takes effect with --share");
+  });
+
+  it("creates a share-post mirror in the same share directory", () => {
+    expect(run("--title 笔记 --share --no-date my-notes").code).toBe(0);
+    const r = run("--list", "1\ny\n");
+    expect(r.code).toBe(0);
+    expect(r.output).toContain("Mirror: share/my-notes-en.md");
+    expect(existsSync(join(blogDir, "share", "my-notes-en.md"))).toBe(true);
+    expect(post("share/my-notes-en.md")).toContain("status: draft");
+    expect(existsSync(join(blogDir, "share", "my-notes-en", "references.bib"))).toBe(true);
+  });
+
+  it("recognizes an existing mirror across the public/share directory boundary", () => {
+    expect(run("--title 笔记 --no-date my-notes").code).toBe(0);
+    expect(run("--title Notes --lang en --share --no-date my-notes").code).toBe(0);
+    const r = run("--list", "1\ny\n");
+    expect(r.code).toBe(0);
+    expect(r.output).toContain("Mirror already exists:");
+    expect(r.output).toContain("share/my-notes-en.md");
   });
 });
