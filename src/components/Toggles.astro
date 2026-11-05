@@ -1,9 +1,15 @@
 ---
 import ThemeToggle from "./ThemeToggle.astro";
 import LangToggle from "./LangToggle.astro";
+
+interface Props {
+  /** Standalone pages have no mobile menu, so keep these controls visible. */
+  alwaysVisibleOnMobile?: boolean;
+}
+const { alwaysVisibleOnMobile = false } = Astro.props;
 ---
 
-<div class="toggles">
+<div class:list={["toggles", { "toggles-mobile-visible": alwaysVisibleOnMobile }]}>
   <ThemeToggle />
   <LangToggle />
 </div>

@@ -1,5 +1,6 @@
 ---
 import { formatDate } from "../lib/utils";
+import { postIndexHref } from "../lib/post-location";
 
 // For a bilingual pair, `post` is the zh member and `mirror` the en member;
 // both versions render inside one card and CSS keeps exactly one visible.
@@ -19,7 +20,7 @@ const versions = mirror ? [post, mirror] : [post];
         <span class={`post-tag tag-${v.data.tag}`}>{v.data.tag}</span>
       </div>
       <h2 class="post-title">
-        <a href={`/posts/${v.id}`}>{v.data.title}</a>
+        <a href={postIndexHref(v)}>{v.data.title}</a>
       </h2>
       <p class="post-excerpt">{v.data.excerpt}</p>
     </div>

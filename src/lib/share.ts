@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import { visit } from "unist-util-visit";
 import { parse as parseYaml } from "yaml";
+import { isSharePost, postSlug, SHARE_POST_PREFIX } from "./post-location";
 
 // ── Cross-post links & shared attachments ──────────────────────────────────
 //
@@ -14,18 +15,20 @@ import { parse as parseYaml } from "yaml";
 //        [some theorem](2026-04-13-math-description)      // inline link
 //        [the published post][2026-09-16-article-published] // ref-style link
 //
-//    resolves to /posts/<slug> for publish posts and /share/<slug> for share
-//    posts. share posts are rendered like normal posts but never appear in
-//    listings, RSS or the sitemap — they exist only at their direct URL.
+//    resolves to /posts/<slug> for publish posts and /share/<slug> for posts
+//    stored directly in src/content/blog/share. Share posts are rendered like
+//    normal posts but never appear in listings, RSS or the sitemap.
 //
 // 2. File attachments — a bare filename (with extension) as the link target:
 //
 //        [python implementation](verify.py)   // opens in the browser
 //        [dataset](payload.zip)               // downloads
 //
-//    Lookup order: the post's own asset directory first
-//    (src/content/blog/<post-slug>/verify.py → /<post-slug>/share/verify.py),
-//    then the blog root (src/content/blog/verify.py → /share/verify.py).
+//    Lookup order: the post's own asset directory first, then its content
+//    root. For a share post that means src/content/blog/share/<post-slug>/
+//    followed by src/content/blog/share/; public posts keep using the blog
+//    root. Attachment URLs retain their existing /<post-slug>/share/<file>
+//    and /share/<file> shapes.
 //
 // Security model: an allowlist is built from what non-draft posts actually
 // reference. Only those files get routes — an unreferenced test.py sitting in
@@ -41,47 +44,76 @@ import { parse as parseYaml } from "yaml";
 const BLOG_ROOT = resolve(process.cwd(), "src/content/blog");
 const POST_FILE_RE = /\.(md|mdx)$/;
 
-// ── Status map ─────────────────────────────────────────────────────────────
+// ── Post sources & status map ───────────────────────────────────────────────
 
-/** slug → status ("publish" | "share" | "draft"), from every post's frontmatter. */
-export function buildPostStatuses(root: string): Map<string, string> {
-  const map = new Map<string, string>();
-  for (const entry of readdirSync(root)) {
-    if (!POST_FILE_RE.test(entry)) continue;
-    const slug = entry.replace(POST_FILE_RE, "");
-    let status = "publish"; // schema default
-    try {
-      const raw = readFileSync(join(root, entry), "utf-8");
-      const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-      if (m) {
-        const fm = parseYaml(m[1]);
-        if (fm && typeof fm.status === "string") status = fm.status;
-      }
-    } catch {
-      // unreadable/invalid frontmatter: keep the default
-    }
-    map.set(slug, status);
-  }
-  return map;
+export type PostStatus = "publish" | "share" | "draft";
+
+interface PostSource {
+  /** Collection id: `<slug>` or `share/<slug>`. */
+  id: string;
+  status: PostStatus;
+  filePath: string;
 }
 
-let statusCache: Map<string, string> | null = null;
+/**
+ * Read posts from the blog root and its share directory. Frontmatter controls
+ * only publish/draft; the share status is derived exclusively from location.
+ */
+function findPostSources(root: string): PostSource[] {
+  const sources: PostSource[] = [];
+  for (const prefix of ["", SHARE_POST_PREFIX]) {
+    const dir = join(root, prefix);
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      continue; // the optional share directory does not exist yet
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (!entry.isFile() || !POST_FILE_RE.test(entry.name)) continue;
+      const filePath = join(dir, entry.name);
+      let draft = false;
+      try {
+        const raw = readFileSync(filePath, "utf-8");
+        const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+        if (m) {
+          const fm = parseYaml(m[1]);
+          draft = fm?.status === "draft";
+        }
+      } catch {
+        // Astro's schema reports malformed frontmatter; keep links conservative.
+      }
+      const id = `${prefix}${entry.name.replace(POST_FILE_RE, "")}`;
+      const status: PostStatus = draft ? "draft" : prefix ? "share" : "publish";
+      sources.push({ id, status, filePath });
+    }
+  }
+  return sources;
+}
+
+/** Collection id → effective status (sharing comes from the directory). */
+export function buildPostStatuses(root: string): Map<string, PostStatus> {
+  return new Map(findPostSources(root).map((post) => [post.id, post.status]));
+}
+
+let statusCache: Map<string, PostStatus> | null = null;
 
 // In dev, caches must not go stale: posts, statuses and file references can
 // appear or change while the server is running, so recompute on demand.
 // (Production builds are one-shot, so memoizing there is safe.)
 const DEV = process.env.NODE_ENV !== "production";
 
-export function getPostStatuses(): Map<string, string> {
+export function getPostStatuses(): Map<string, PostStatus> {
   if (DEV) return buildPostStatuses(BLOG_ROOT);
   if (!statusCache) statusCache = buildPostStatuses(BLOG_ROOT);
   return statusCache;
 }
 
-export function slugsWithStatus(status: string): string[] {
+export function slugsWithStatus(status: PostStatus): string[] {
   return [...getPostStatuses().entries()]
     .filter(([, s]) => s === status)
-    .map(([slug]) => slug);
+    .map(([id]) => postSlug(id));
 }
 
 // ── Target classification & resolution ─────────────────────────────────────
@@ -115,43 +147,55 @@ export interface FileRef {
   name: string;
 }
 
-/** Resolve a bare filename against the post's asset dir, then the blog root. */
-export function resolveFileRef(postSlug: string, name: string, root = BLOG_ROOT): FileRef | null {
-  const inPostDir = join(root, postSlug, name);
+/** Resolve a bare filename against the post's asset dir, then its content root. */
+export function resolveFileRef(postId: string, name: string, root = BLOG_ROOT): FileRef | null {
+  const slug = postSlug(postId);
+  const shared = isSharePost(postId);
+  const inPostDir = join(root, postId, name);
   if (existsSync(inPostDir)) {
-    return { route: `${postSlug}/share/${name}`, absPath: inPostDir, postSlug, name };
+    return { route: `${slug}/share/${name}`, absPath: inPostDir, postSlug: slug, name };
   }
-  const inBlogRoot = join(root, name);
-  if (existsSync(inBlogRoot)) {
-    return { route: `share/${name}`, absPath: inBlogRoot, postSlug, name };
+
+  const contentRoot = join(root, shared ? SHARE_POST_PREFIX : "", name);
+  if (existsSync(contentRoot)) {
+    return { route: `share/${name}`, absPath: contentRoot, postSlug: slug, name };
+  }
+  // Existing share posts may still reference a common file in the blog root.
+  const blogRootFile = join(root, name);
+  if (shared && existsSync(blogRootFile)) {
+    return { route: `share/${name}`, absPath: blogRootFile, postSlug: slug, name };
   }
   return null;
 }
 
-/** Resolve a bare post slug to its URL, honouring status. */
+/** Resolve a bare post slug to its URL, honouring directory and draft status. */
 export function resolvePostRef(
   name: string,
-  statuses: Map<string, string> = getPostStatuses(),
-): { url: string } | null {
-  const status = statuses.get(name);
-  if (status === "publish") return { url: `/posts/${name}` };
+  statuses: Map<string, PostStatus> = getPostStatuses(),
+): { url: string; status: PostStatus } | null {
+  const id = statuses.has(name)
+    ? name
+    : statuses.has(`${SHARE_POST_PREFIX}${name}`)
+      ? `${SHARE_POST_PREFIX}${name}`
+      : name;
+  const status = statuses.get(id);
+  if (status === "publish") return { url: `/posts/${postSlug(id)}`, status };
   // Share links are ALWAYS relative: whatever domain the reader is on
   // (localhost, the main blog, or the share domain), the link stays on it.
-  if (status === "share") return { url: `/share/${name}` };
+  if (status === "share") return { url: `/share/${postSlug(id)}`, status };
   return null; // draft or unknown
 }
 
 // ── Allowlist manifest (referenced files only) ─────────────────────────────
 
 export interface ShareManifest {
-  /** Files living in the blog root: route "share/<name>". */
+  /** Common files in the blog root or share/: route "share/<name>". */
   rootFiles: FileRef[];
   /** Files living in a post's asset dir: route "<slug>/share/<name>". */
   postFiles: FileRef[];
   warnings: string[];
 }
 
-const INLINE_LINK_RE = /\[[^\]]*\]\(([^)\s]+)\)/g; // [text](target)
 const REF_LINK_RE = /\[([^\]\n]+)\]\[([^\]\n]+)\]/g; // [text][label]
 
 function* candidateRefs(markdown: string): Generator<string> {
@@ -178,34 +222,41 @@ export function getShareManifest(): ShareManifest {
   return manifestCache;
 }
 
+function allowlistFile(bucket: Map<string, FileRef>, file: FileRef) {
+  const existing = bucket.get(file.route);
+  if (existing && existing.absPath !== file.absPath) {
+    throw new Error(
+      `[share] Attachment route collision at /${file.route}:\n` +
+        `  ${existing.absPath}\n  ${file.absPath}\n` +
+        "Rename one file or move it to a non-conflicting post asset directory.",
+    );
+  }
+  bucket.set(file.route, file);
+}
+
 export function buildShareManifest(root: string): ShareManifest {
-  const statuses = buildPostStatuses(root);
   const rootFiles = new Map<string, FileRef>();
   const postFiles = new Map<string, FileRef>();
   const warnings: string[] = [];
 
-  for (const [slug, status] of statuses) {
-    if (status === "draft") continue; // drafts leak nothing
-    let source: string | null = null;
-    for (const ext of [".md", ".mdx"]) {
-      try {
-        source = readFileSync(join(root, `${slug}${ext}`), "utf-8");
-        break;
-      } catch {
-        // try next extension
-      }
+  for (const post of findPostSources(root)) {
+    if (post.status === "draft") continue; // drafts leak nothing
+    let source: string;
+    try {
+      source = readFileSync(post.filePath, "utf-8");
+    } catch {
+      continue;
     }
-    if (source === null) continue;
     for (const raw of candidateRefs(source)) {
       const ref = classifyRef(raw);
       if (!ref || ref.kind !== "file") continue;
-      const resolved = resolveFileRef(slug, ref.name, root);
+      const resolved = resolveFileRef(post.id, ref.name, root);
       if (!resolved) {
-        warnings.push(`[share] "${ref.name}" referenced in ${slug} but not found`);
+        warnings.push(`[share] "${ref.name}" referenced in ${post.id} but not found`);
         continue;
       }
       const bucket = resolved.route.startsWith("share/") ? rootFiles : postFiles;
-      bucket.set(resolved.route, resolved);
+      allowlistFile(bucket, resolved);
     }
   }
   return { rootFiles: [...rootFiles.values()], postFiles: [...postFiles.values()], warnings };
@@ -247,14 +298,14 @@ export function contentHeaders(name: string): Record<string, string> {
 // ── Remark plugin: rewrite link targets ────────────────────────────────────
 
 interface PluginDeps {
-  statuses?: Map<string, string>;
+  statuses?: Map<string, PostStatus>;
   root?: string;
 }
 
 function rewriteTarget(
   rawUrl: string,
-  postSlug: string,
-  statuses: Map<string, string>,
+  postId: string,
+  statuses: Map<string, PostStatus>,
   root: string,
   warnings: string[],
 ): { url: string; newTab: boolean } | null {
@@ -263,19 +314,20 @@ function rewriteTarget(
   if (ref.kind === "post") {
     const resolved = resolvePostRef(ref.name, statuses);
     if (!resolved) {
-      if (statuses.has(ref.name)) {
-        warnings.push(`[share] ${postSlug}: link to draft post "${ref.name}" left as-is`);
+      if (statuses.has(ref.name) || statuses.has(`${SHARE_POST_PREFIX}${ref.name}`)) {
+        warnings.push(`[share] ${postId}: link to draft post "${ref.name}" left as-is`);
       }
       return null;
     }
     // Share posts open in a new tab; publish posts navigate normally.
-    return { url: resolved.url, newTab: statuses.get(ref.name) === "share" };
+    return { url: resolved.url, newTab: resolved.status === "share" };
   }
-  const file = resolveFileRef(postSlug, ref.name, root);
+  const file = resolveFileRef(postId, ref.name, root);
   if (!file) {
+    const contentRoot = join(root, isSharePost(postId) ? SHARE_POST_PREFIX : "");
     warnings.push(
-      `[share] ${postSlug}: file "${ref.name}" not found — looked in ` +
-        `${join(root, postSlug, ref.name)} and ${join(root, ref.name)}`,
+      `[share] ${postId}: file "${ref.name}" not found — looked in ` +
+        `${join(root, postId, ref.name)} and ${join(contentRoot, ref.name)}`,
     );
     return null;
   }
@@ -283,23 +335,33 @@ function rewriteTarget(
   return { url: `/${file.route}`, newTab: true };
 }
 
+function postIdFromVfile(file: any, root: string): string | undefined {
+  if (file?.path) {
+    const rel = relative(root, String(file.path));
+    if (rel && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)) {
+      return rel.split(sep).join("/").replace(POST_FILE_RE, "");
+    }
+  }
+  return file?.basename
+    ? basename(String(file.basename)).replace(POST_FILE_RE, "")
+    : undefined;
+}
+
 export function remarkPostLinks(deps: PluginDeps = {}) {
   const unknownPostWarnings = new Set<string>();
   return (tree: any, file: any) => {
     const statuses = deps.statuses ?? getPostStatuses();
     const root = deps.root ?? BLOG_ROOT;
-    const postSlug: string | undefined = file?.basename
-      ? String(file.basename).replace(POST_FILE_RE, "")
-      : undefined;
-    if (!postSlug) return; // not a markdown file with a filename
-    if (!statuses.has(postSlug)) {
+    const postId = postIdFromVfile(file, root);
+    if (!postId) return; // not a markdown file with a filename
+    if (!statuses.has(postId)) {
       // Silent skip is indistinguishable from a resolution bug — say why.
-      if (!unknownPostWarnings.has(postSlug)) {
-        unknownPostWarnings.add(postSlug);
+      if (!unknownPostWarnings.has(postId)) {
+        unknownPostWarnings.add(postId);
         console.warn(
-          `[share] ${postSlug}: not found in the blog collection, ` +
+          `[share] ${postId}: not found in the blog collection, ` +
             "post/file links were NOT rewritten " +
-            "(new post since the dev cache was built, or the file is not directly under src/content/blog)",
+            "(the file is outside src/content/blog or its share directory)",
         );
       }
       return;
@@ -309,7 +371,7 @@ export function remarkPostLinks(deps: PluginDeps = {}) {
     // Inline links: [text](target)
     visit(tree, "link", (node: any) => {
       if (typeof node.url !== "string") return;
-      const resolved = rewriteTarget(node.url, postSlug, statuses, root, warnings);
+      const resolved = rewriteTarget(node.url, postId, statuses, root, warnings);
       if (!resolved) return;
       node.url = resolved.url;
       if (resolved.newTab) {
@@ -334,7 +396,7 @@ export function remarkPostLinks(deps: PluginDeps = {}) {
       let last = 0;
       let matched = false;
       for (const m of value.matchAll(REF_LINK_RE)) {
-        const resolved = rewriteTarget(m[2], postSlug, statuses, root, warnings);
+        const resolved = rewriteTarget(m[2], postId, statuses, root, warnings);
         if (!resolved) continue; // leave the literal text alone
         matched = true;
         if (m.index > last) parts.push({ type: "text", value: value.slice(last, m.index) });

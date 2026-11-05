@@ -2,23 +2,22 @@
 import PostPage from "../../components/PostPage.astro";
 import { getCollection } from "astro:content";
 import { buildMirrorMap } from "../../lib/post-lang";
+import { isSharePost, postSlug, postUrl } from "../../lib/post-location";
 
 export async function getStaticPaths() {
   const all = await getCollection("blog");
-  // publish posts live at /posts/<slug>; share posts at /share/<slug>;
-  // drafts get no route at all.
-  const posts = all.filter((p) => p.data.status === "publish");
+  // Public posts live at /posts/<slug>; share-directory posts and drafts do
+  // not receive a public post route.
+  const posts = all.filter((p) => p.data.status === "publish" && !isSharePost(p.id));
   const slugMap = buildMirrorMap(all.filter((p) => p.data.status !== "draft"));
   return posts.map((post) => {
     const alt = slugMap.get(post.id);
     const altPost = alt ? all.find((p) => p.id === alt) : null;
     return {
-      params: { slug: post.id },
+      params: { slug: postSlug(post.id) },
       props: {
         post,
-        altHref: altPost
-          ? `${altPost.data.status === "share" ? "/share" : "/posts"}/${altPost.id}`
-          : null,
+        altHref: altPost ? postUrl(altPost) : null,
       },
     };
   });

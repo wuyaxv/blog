@@ -34,6 +34,15 @@ describe("basePostId", () => {
   it("keeps a Chinese id ending in -en unchanged (lang wins over name)", () => {
     expect(basePostId(post("2026-05-16-my-en", "zh"))).toBe("2026-05-16-my-en");
   });
+
+  it("ignores the share directory when computing the base id", () => {
+    expect(basePostId(post("share/2026-05-16-hello-world", "zh"))).toBe(
+      "2026-05-16-hello-world",
+    );
+    expect(basePostId(post("share/2026-05-16-hello-world-en", "en"))).toBe(
+      "2026-05-16-hello-world",
+    );
+  });
 });
 
 describe("buildMirrorMap", () => {
@@ -82,6 +91,19 @@ describe("buildMirrorMap", () => {
     ]);
     expect(tricky.get("2026-05-16-my-en")).toBe("2026-05-16-my-en-en");
     expect(tricky.get("2026-05-16-my-en-en")).toBe("2026-05-16-my-en");
+  });
+
+  it("pairs mirrors inside the share directory and across visibility boundaries", () => {
+    const map = buildMirrorMap([
+      post("share/2026-05-16-a", "zh"),
+      post("share/2026-05-16-a-en", "en"),
+      post("2026-05-17-b", "zh"),
+      post("share/2026-05-17-b-en", "en"),
+    ]);
+    expect(map.get("share/2026-05-16-a")).toBe("share/2026-05-16-a-en");
+    expect(map.get("share/2026-05-16-a-en")).toBe("share/2026-05-16-a");
+    expect(map.get("2026-05-17-b")).toBe("share/2026-05-17-b-en");
+    expect(map.get("share/2026-05-17-b-en")).toBe("2026-05-17-b");
   });
 
   it("handles multiple independent pairs plus singletons", () => {

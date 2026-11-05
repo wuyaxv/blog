@@ -12,6 +12,7 @@ import { remarkGallery } from "./src/lib/figure";
 import { remarkMermaid } from "./src/lib/mermaid";
 import { rehypeHeadingLinks } from "./src/lib/heading";
 import { rehypeLicense } from "./src/lib/license";
+import { rehypeFootnotes } from "./src/lib/footnote";
 import { remarkPseudocode } from "./src/lib/pseudocode";
 import { rehypeTableScroll } from "./src/lib/table";
 import { remarkPostImages } from "./src/lib/post-image";
@@ -34,9 +35,9 @@ export default defineConfig({
       theme: "css-variables",
     },
     remarkPlugins: [remarkEscapedAtPlugin, remarkMermaid, remarkPseudocode, remarkDirective, remarkGallery, remarkPostImages, remarkPostLinks],
-    // rehypeLicense runs after the citation plugin so the declaration line
-    // can be inserted before the #refs bibliography it produces.
-    rehypePlugins: [rehypeCitationPlugin, rehypeLicense, rehypeHeadingLinks, rehypeTableScroll],
+    // License follows citations so it can precede #refs. Footnotes then move
+    // ahead of both and turn their hidden heading into a non-TOC element.
+    rehypePlugins: [rehypeCitationPlugin, rehypeLicense, rehypeFootnotes, rehypeHeadingLinks, rehypeTableScroll],
   },
   // Keep Astro 6 whitespace handling (HTML-aware compression) instead of
   // the Astro 7 JSX-style default, which can drop spaces between inline
@@ -48,7 +49,7 @@ export default defineConfig({
   integrations: [
     mdx({
       remarkPlugins: [remarkMath, remarkEscapedAtPlugin, remarkMermaid, remarkPseudocode, remarkDirective, remarkGallery, remarkPostImages, remarkPostLinks],
-      rehypePlugins: [rehypeKatex, rehypeCitationPlugin, rehypeLicense, rehypeHeadingLinks, rehypeTableScroll],
+      rehypePlugins: [rehypeKatex, rehypeCitationPlugin, rehypeLicense, rehypeFootnotes, rehypeHeadingLinks, rehypeTableScroll],
     }),
     // share pages are reachable only by direct link; keep them out of the
     // sitemap so they stay unlisted.

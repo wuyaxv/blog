@@ -2,31 +2,35 @@
 import PostPage from "../../components/PostPage.astro";
 import { getCollection } from "astro:content";
 import { buildMirrorMap } from "../../lib/post-lang";
+import {
+  isSharePost,
+  isStandaloneShare,
+  postSlug,
+  postUrl,
+} from "../../lib/post-location";
 
-// share posts: rendered identically to publish posts, but only reachable at
-// their direct /share/<slug> URL — never listed (index, RSS, sitemap).
+// Non-draft posts in src/content/blog/share are rendered identically to public
+// posts, but only at /share/<slug> — never listed (index, RSS, sitemap).
 export async function getStaticPaths() {
   const all = await getCollection("blog");
-  const posts = all.filter((p) => p.data.status === "share");
+  const posts = all.filter((p) => isSharePost(p.id) && p.data.status !== "draft");
   const slugMap = buildMirrorMap(all.filter((p) => p.data.status !== "draft"));
   return posts.map((post) => {
     const alt = slugMap.get(post.id);
     const altPost = alt ? all.find((p) => p.id === alt) : null;
-    const isStandalone = post.data.standalone === true;
+    const standalone = isStandaloneShare(post);
     let altHref: string | null = null;
     if (altPost) {
-      if (isStandalone) {
+      if (standalone) {
         // A standalone page may only link to another standalone share page;
         // anything else would expose the rest of the blog.
-        if (altPost.data.status === "share" && altPost.data.standalone === true) {
-          altHref = `/share/${altPost.id}`;
-        }
+        if (isStandaloneShare(altPost)) altHref = postUrl(altPost);
       } else {
-        altHref = `${altPost.data.status === "share" ? "/share" : "/posts"}/${altPost.id}`;
+        altHref = postUrl(altPost);
       }
     }
     return {
-      params: { name: post.id },
+      params: { name: postSlug(post.id) },
       props: { post, altHref },
     };
   });

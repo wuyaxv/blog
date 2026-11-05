@@ -133,6 +133,7 @@ Use the scaffold script (creates frontmatter, asset dir, and `references.bib`):
 ```bash
 ./scripts/write_blog.sh --title "Post Title" my-post        # Chinese → YYYY-MM-DD-my-post.md
 ./scripts/write_blog.sh --title "Title" --lang en my-post   # English → YYYY-MM-DD-my-post-en.md
+./scripts/write_blog.sh --title "Note" --share my-note      # Share-only → share/YYYY-MM-DD-my-note.md
 ./scripts/write_blog.sh --list                              # list posts, create zh↔en mirrors interactively
 ```
 
@@ -153,7 +154,9 @@ Content starts here. Code blocks, math, citations — all supported.
 $$ E = mc^2 $$
 ```
 
-Supported `tag` values: `tech`, `life`, `math`.
+Markdown and MDX support GFM footnotes: use `[^note]` in the body and `[^note]: Footnote content` for the definition. Numbered superscripts link to an ordered list before the license and bibliography.
+
+Supported `tag` values: `tech`, `life`, `math`. `status` accepts only `publish` (the default) and `draft`. Add `redirect: "https://example.com"` to make the homepage title open that URL instead of the post; the normal post route remains available. To share an unlisted post at `/share/<slug>`, place the post and its same-named asset directory in `src/content/blog/share/`; `status: share` is not supported. Add `standalone: true` there to remove blog navigation while keeping language and theme controls on desktop and mobile.
 
 The frontmatter schema is validated at build time. Invalid fields cause a build error.
 
@@ -218,7 +221,7 @@ Navigate to `/admin/login`, enter `ADMIN_PASSWORD`, and access the stats dashboa
 - [Citations](docs/CITATIONS.md) — BibTeX citations, auto-generated reference lists
 - [Pseudocode](docs/PSEUDOCODE.md) — algorithm2e-style pseudocode blocks (pseudocode.js)
 - [License](docs/LICENSE.md) — per-post license declarations (Creative Commons & mainstream licenses)
-- [Sharing](docs/SHARING.md) — share-status posts, cross-post links, file attachments
+- [Sharing](docs/SHARING.md) — share-directory posts, standalone pages, cross-post links, file attachments
 
 ## License
 

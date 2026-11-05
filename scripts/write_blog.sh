@@ -13,11 +13,13 @@ set -euo pipefail
 #      (English posts get an -en suffix: YYYY-MM-DD-slug-en.md)
 #      With --no-date the file is just slug.md / slug-en.md and the
 #      frontmatter has no date field (undated/timeless posts).
+#      --share places the post under src/content/blog/share/ instead.
 #   2. src/content/blog/YYYY-MM-DD-slug/      — asset directory (images, refs)
 #   3. src/content/blog/YYYY-MM-DD-slug/references.bib — BibTeX references
 #      Steps 2+3 are skipped with --no-dir (only the .md file is written).
 #
-# List mode (--list) shows a numbered table of all top-level posts and lets
+# List mode (--list) shows a numbered table of posts in the blog and share
+# directories and lets
 # you pick one to create its bilingual mirror: a Chinese post foo.md gets an
 # English mirror foo-en.md (lang: en), an English post foo-en.md gets a
 # Chinese mirror foo.md (lang: zh). The mirror copies the source frontmatter
@@ -41,6 +43,7 @@ DATE=$(date +%Y-%m-%d)
 DATE_EXPLICIT=""
 NO_DATE="false"
 NO_DIR="false"
+SHARE="false"
 STANDALONE="false"
 SLUG=""
 LIST_MODE="false"
@@ -68,8 +71,8 @@ OPTIONS:
   --lang, -l LANG        Language: zh | en (default: zh)
                          zh → <date>-<slug>.md, en → <date>-<slug>-en.md
   --excerpt, -e TEXT     Brief summary shown on the blog list
-  --status, -s STATUS    Visibility: publish | share | draft (default: draft)
-                         share → /share/<slug>, unlisted but link-accessible
+  --status, -s STATUS    Visibility: publish | draft (default: draft)
+                         Sharing is controlled by --share, not frontmatter
   --show-toc             Show table of contents (default)
   --no-show-toc          Hide table of contents on the post page
   --date, -d YYYY-MM-DD  Override publish date (default: today)
@@ -77,8 +80,11 @@ OPTIONS:
                          date field in frontmatter (timeless notes)
   --no-dir               Do not create the asset directory or references.bib;
                          only the .md file is written
-  --standalone           Write standalone: true in frontmatter (share posts
-                         only): the page drops the menu, back-to-blog link
+  --share                Create the post and its asset directory under
+                         src/content/blog/share; non-draft posts are unlisted
+                         and reachable at /share/<slug>
+  --standalone           Write standalone: true in frontmatter (use with
+                         --share): the page drops the menu, back-to-blog link
                          and footer so readers cannot reach the rest of the
                          blog from the shared page
   --list, -L             List posts, pick one, create its bilingual mirror
@@ -86,7 +92,7 @@ OPTIONS:
   --help, -h             Print this help and exit
 
 LIST MODE:
-  Scans top-level *.md/*.mdx files in the blog dir and prints a numbered
+  Scans top-level *.md/*.mdx files in the blog dir and share/ and prints a numbered
   table: index, filename, lang, status, mirror, title. On a TTY you get an
   interactive selector (↑/↓ or k/j to move, Enter to select, q/Esc to
   quit); when piped, it reads a selection number from stdin (empty/EOF
@@ -116,11 +122,11 @@ EXAMPLES:
   # Undated note, no asset directory (file: math-notes.md)
   ./scripts/write_blog.sh --title "数学笔记" --no-date --no-dir math-notes
 
-  # Share-status post (unlisted, reachable at /share/<slug>)
-  ./scripts/write_blog.sh --title "Some Theorem" --status share some-theorem
+  # Share-directory post (unlisted, reachable at /share/<slug>)
+  ./scripts/write_blog.sh --title "Some Theorem" --share --status publish some-theorem
 
   # Standalone share page: no menu, back link or footer
-  ./scripts/write_blog.sh --title "Some Theorem" --status share --standalone some-theorem
+  ./scripts/write_blog.sh --title "Some Theorem" --share --standalone some-theorem
 
   # List posts and create a bilingual mirror of one
   ./scripts/write_blog.sh --list
@@ -141,9 +147,9 @@ BIBEOF
 
 # ── List mode: state ────────────────────────────────────────────────────────
 COUNT=0
-FILES=(); STEMS=(); EXTS=()
+FILES=(); STEMS=(); EXTS=(); POST_DIRS=(); POST_DISPS=()
 POST_LANGS=(); POST_STATUSES=(); POST_TITLES=()
-MIRROR_STEMS=(); MIRROR_DISPS=()
+MIRROR_STEMS=(); MIRROR_DISPS=(); MIRROR_PATHS=()
 TABLE_LINES=0
 SELECT_IDX=-1
 SAVED_STTY=""
@@ -167,25 +173,34 @@ get_fm_field() {
     ' "$1"
 }
 
-# Scan top-level *.md/*.mdx in BLOG_DIR and fill the list arrays.
+# Scan top-level *.md/*.mdx in BLOG_DIR and BLOG_DIR/share.
 build_post_list() {
-    FILES=(); STEMS=(); EXTS=()
+    FILES=(); STEMS=(); EXTS=(); POST_DIRS=(); POST_DISPS=()
     POST_LANGS=(); POST_STATUSES=(); POST_TITLES=()
-    MIRROR_STEMS=(); MIRROR_DISPS=()
+    MIRROR_STEMS=(); MIRROR_DISPS=(); MIRROR_PATHS=()
     COUNT=0
     local all=()
     shopt -s nullglob
-    all+=( "$BLOG_DIR"/*.md "$BLOG_DIR"/*.mdx )
+    all+=( "$BLOG_DIR"/*.md "$BLOG_DIR"/*.mdx "$BLOG_DIR"/share/*.md "$BLOG_DIR"/share/*.mdx )
     shopt -u nullglob
     if (( ${#all[@]} == 0 )); then
         return 0
     fi
-    local f base stem ext lang status title mstem mdisp
+    local f base stem ext lang status title mstem mdisp dir scope other_dir other_scope mpath
     while IFS= read -r f; do
         FILES+=( "$f" )
     done < <(printf '%s\n' "${all[@]}" | LC_ALL=C sort)
     for f in "${FILES[@]}"; do
         base=${f##*/}
+        dir=${f%/*}
+        scope=""
+        other_dir="$BLOG_DIR/share"
+        other_scope="share/"
+        if [[ "$dir" == "$BLOG_DIR/share" ]]; then
+            scope="share/"
+            other_dir="$BLOG_DIR"
+            other_scope=""
+        fi
         stem=${base%.*}
         ext=${base##*.}
         lang=$(get_fm_field "$f" lang)
@@ -194,13 +209,24 @@ build_post_list() {
         fi
         status=$(get_fm_field "$f" status)
         if [[ -z "$status" ]]; then status="publish"; fi
+        if [[ -n "$scope" && "$status" != "draft" ]]; then status="share"; fi
         title=$(get_fm_field "$f" title)
         if [[ -z "$title" ]]; then title="-"; fi
         if [[ "$stem" == *-en ]]; then mstem="${stem%-en}"; else mstem="${stem}-en"; fi
-        if [[ -f "$BLOG_DIR/${mstem}.${ext}" ]]; then mdisp="${mstem}.${ext}"; else mdisp="-"; fi
-        STEMS+=( "$stem" );       EXTS+=( "$ext" )
+        mpath=""
+        if [[ -f "$dir/${mstem}.${ext}" ]]; then
+            mpath="$dir/${mstem}.${ext}"
+            mdisp="${scope}${mstem}.${ext}"
+        elif [[ -f "$other_dir/${mstem}.${ext}" ]]; then
+            mpath="$other_dir/${mstem}.${ext}"
+            mdisp="${other_scope}${mstem}.${ext}"
+        else
+            mdisp="-"
+        fi
+        STEMS+=( "$stem" );       EXTS+=( "$ext" ); POST_DIRS+=( "$dir" )
+        POST_DISPS+=( "${scope}${stem}.${ext}" )
         POST_LANGS+=( "$lang" );  POST_STATUSES+=( "$status" ); POST_TITLES+=( "$title" )
-        MIRROR_STEMS+=( "$mstem" ); MIRROR_DISPS+=( "$mdisp" )
+        MIRROR_STEMS+=( "$mstem" ); MIRROR_DISPS+=( "$mdisp" ); MIRROR_PATHS+=( "$mpath" )
     done
     COUNT=${#FILES[@]}
 }
@@ -211,7 +237,7 @@ print_table() {
     local cursor=$1 i mark
     local wf=4 wm=6
     for (( i = 0; i < COUNT; i++ )); do
-        if (( ${#STEMS[$i]} + ${#EXTS[$i]} + 1 > wf )); then wf=$(( ${#STEMS[$i]} + ${#EXTS[$i]} + 1 )); fi
+        if (( ${#POST_DISPS[$i]} > wf )); then wf=${#POST_DISPS[$i]}; fi
         if (( ${#MIRROR_DISPS[$i]} > wm )); then wm=${#MIRROR_DISPS[$i]}; fi
     done
     printf '  %-3s %-*s %-5s %-8s %-*s %s\n' "#" "$wf" "FILE" "LANG" "STATUS" "$wm" "MIRROR" "TITLE"
@@ -220,7 +246,7 @@ print_table() {
         if (( i == cursor )); then mark="> "; else mark="  "; fi
         printf '%s%-3s %-*s %-5s %-8s %-*s %s\n' \
             "$mark" "$(( i + 1 ))" \
-            "$wf" "${STEMS[$i]}.${EXTS[$i]}" "${POST_LANGS[$i]}" "${POST_STATUSES[$i]}" \
+            "$wf" "${POST_DISPS[$i]}" "${POST_LANGS[$i]}" "${POST_STATUSES[$i]}" \
             "$wm" "${MIRROR_DISPS[$i]}" "${POST_TITLES[$i]}"
     done
     TABLE_LINES=$(( COUNT + 2 ))
@@ -317,13 +343,13 @@ mirror_content() {
 create_mirror() {
     local idx=$1 mlang=$2
     local stem=${STEMS[$idx]} ext=${EXTS[$idx]} mstem=${MIRROR_STEMS[$idx]}
-    local src=${FILES[$idx]}
-    local mpath="$BLOG_DIR/${mstem}.${ext}"
+    local src=${FILES[$idx]} dir=${POST_DIRS[$idx]}
+    local mpath="$dir/${mstem}.${ext}"
     mirror_content "$src" "$mlang" > "$mpath"
     echo "  ✓ Created $mpath (lang: ${mlang}, status: draft)"
-    local mdir="$BLOG_DIR/$mstem"
+    local mdir="$dir/$mstem"
     mkdir -p "$mdir"
-    local sbib="$BLOG_DIR/${stem}/references.bib"
+    local sbib="$dir/${stem}/references.bib"
     local mbib="${mdir}/references.bib"
     if [[ -f "$mbib" ]]; then
         echo "  ⚠ Already exists: $mbib"
@@ -337,8 +363,12 @@ create_mirror() {
     echo ""
     echo "Next steps:"
     echo "  1. Edit $mpath (translate the ${POST_LANGS[$idx]} original)"
-    echo "  2. The mirror is created as status: draft — it stays hidden from the"
-    echo "     blog list and the language switch until you set status: publish."
+    echo "  2. The mirror is created as status: draft — it has no public route"
+    if [[ "$dir" == "$BLOG_DIR/share" ]]; then
+        echo "     until you set status: publish (it then remains share-only)."
+    else
+        echo "     or language switch until you set status: publish."
+    fi
     echo "  3. Place images in ${mdir}/"
     echo "  4. Add BibTeX entries to $mbib if needed"
     echo "  5. Commit changes:"
@@ -348,17 +378,18 @@ create_mirror() {
 # Show the selected post's info and, after confirmation, create its mirror.
 handle_selection() {
     local idx=$1
-    local stem=${STEMS[$idx]} ext=${EXTS[$idx]}
-    local mstem=${MIRROR_STEMS[$idx]} mlang
+    local stem=${STEMS[$idx]} ext=${EXTS[$idx]} dir=${POST_DIRS[$idx]}
+    local mstem=${MIRROR_STEMS[$idx]} mlang scope=""
+    if [[ "$dir" == "$BLOG_DIR/share" ]]; then scope="share/"; fi
     if [[ "$stem" == *-en ]]; then mlang="zh"; else mlang="en"; fi
     echo ""
-    echo "  Selected: ${stem}.${ext}"
+    echo "  Selected: ${POST_DISPS[$idx]}"
     echo "    Title:  ${POST_TITLES[$idx]}"
     echo "    Lang:   ${POST_LANGS[$idx]}"
     echo "    Status: ${POST_STATUSES[$idx]}"
-    echo "    Mirror: ${mstem}.${ext} (lang: ${mlang})"
-    if [[ -f "$BLOG_DIR/${mstem}.${ext}" ]]; then
-        echo "  ⚠ Mirror already exists: $BLOG_DIR/${mstem}.${ext}"
+    echo "    Mirror: ${scope}${mstem}.${ext} (lang: ${mlang})"
+    if [[ -n "${MIRROR_PATHS[$idx]}" ]]; then
+        echo "  ⚠ Mirror already exists: ${MIRROR_PATHS[$idx]}"
         return 0
     fi
     local ans=""
@@ -452,6 +483,10 @@ while [[ $# -gt 0 ]]; do
             if [[ -z "$CREATE_OPT_SEEN" ]]; then CREATE_OPT_SEEN="$1"; fi
             NO_DIR="true"; shift
             ;;
+        --share)
+            if [[ -z "$CREATE_OPT_SEEN" ]]; then CREATE_OPT_SEEN="$1"; fi
+            SHARE="true"; shift
+            ;;
         --standalone)
             if [[ -z "$CREATE_OPT_SEEN" ]]; then CREATE_OPT_SEEN="$1"; fi
             STANDALONE="true"; shift
@@ -524,14 +559,14 @@ if [[ ! "$LANG" =~ ^(zh|en)$ ]]; then
 fi
 
 # Validate status against allowed enum values
-if [[ ! "$STATUS" =~ ^(publish|share|draft)$ ]]; then
-    echo "Error: status '$STATUS' is invalid. Must be one of: publish, share, draft" >&2
+if [[ ! "$STATUS" =~ ^(publish|draft)$ ]]; then
+    echo "Error: status '$STATUS' is invalid. Must be one of: publish, draft. Use --share to create a share post." >&2
     exit 1
 fi
 
-# standalone only takes effect on share posts
-if [[ "$STANDALONE" == "true" && "$STATUS" != "share" ]]; then
-    echo "  ℹ Note: standalone only takes effect when status is share (current: $STATUS)."
+# standalone only takes effect in the share directory
+if [[ "$STANDALONE" == "true" && "$SHARE" != "true" ]]; then
+    echo "  ℹ Note: standalone only takes effect with --share."
 fi
 
 # --no-date cannot be combined with an explicit --date
@@ -560,10 +595,15 @@ if [[ "$NO_DATE" == "true" ]]; then
         FILENAME="${SLUG}"
     fi
 fi
-POST_PATH="${BLOG_DIR}/${FILENAME}.md"
-ASSET_DIR="${BLOG_DIR}/${FILENAME}"
+OUTPUT_DIR="$BLOG_DIR"
+if [[ "$SHARE" == "true" ]]; then
+    OUTPUT_DIR="${BLOG_DIR}/share"
+fi
+POST_PATH="${OUTPUT_DIR}/${FILENAME}.md"
+ASSET_DIR="${OUTPUT_DIR}/${FILENAME}"
 
 # ── Create blog post ────────────────────────────────────────────────────────
+mkdir -p "$OUTPUT_DIR"
 if [[ ! -f "$POST_PATH" ]]; then
     {
         echo "---"
