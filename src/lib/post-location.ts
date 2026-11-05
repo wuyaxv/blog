@@ -18,6 +18,16 @@ export function postUrl(post: { id: string }): string {
   return `${isSharePost(post.id) ? "/share" : "/posts"}/${postSlug(post.id)}`;
 }
 
+export interface IndexPostLike {
+  id: string;
+  data: { redirect?: string | undefined };
+}
+
+/** Homepage title link: an optional redirect, otherwise the normal post URL. */
+export function postIndexHref(post: IndexPostLike): string {
+  return post.data.redirect?.trim() || postUrl(post);
+}
+
 export interface StandalonePostLike {
   id: string;
   data: { standalone?: boolean | undefined };

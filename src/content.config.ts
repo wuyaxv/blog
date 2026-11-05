@@ -22,6 +22,9 @@ const blog = defineCollection({
     // navigate from the shared page to the rest of the blog. The language
     // switch is kept only when the mirror post is standalone too.
     standalone: z.boolean().default(false),
+    // Homepage cards link directly to this URL instead of the post page.
+    // The post itself and its /posts/<slug> route remain available.
+    redirect: z.string().optional(),
     toc: z
       .array(
         z.object({

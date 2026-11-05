@@ -267,8 +267,8 @@ export function buildStatement(raw: string, lang: "zh" | "en"): LicenseStatement
 //
 // Reads `license` from the post's frontmatter (Astro exposes it on the vfile)
 // and appends the declaration line to the content root — inserted before the
-// #refs bibliography when the citation plugin produced one, so the line always
-// sits between the last paragraph and the references.
+// #refs bibliography when the citation plugin produced one. The footnote pass
+// subsequently keeps the footnote section ahead of this declaration.
 //
 // The line carries BOTH language variants (`.license-zh` / `.license-en`);
 // CSS hides the one not matching the site's `data-lang`, so the declaration
