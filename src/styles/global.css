@@ -589,6 +589,88 @@ blockquote {
 .ps-root .ps-algorithmic.with-scopelines > div.ps-block { border-left: none; }
 .ps-root .katex { text-indent: 0; font-size: 1em; }
 
+/* ── Jupyter notebook reader (notebookjs) ───────────────────────────────── */
+
+.notebook-main { width: 100%; }
+.notebook-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+}
+.notebook-header {
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.notebook-header p {
+  margin: 0 0 0.25rem;
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.notebook-header h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
+}
+.nb-cell { margin-bottom: 1.5rem; }
+.nb-markdown-cell { color: var(--text); }
+.nb-raw-cell {
+  padding: 0.75rem 1rem;
+  background: var(--code-bg);
+  font-family: "Source Code Pro", "Monaco", "Consolas", monospace;
+  white-space: pre-wrap;
+}
+.nb-input,
+.nb-output {
+  position: relative;
+  padding-left: 4.5rem;
+}
+.nb-output { margin-top: 0.5rem; }
+.nb-input[data-prompt-number]::before,
+.nb-output[data-prompt-number]::before {
+  position: absolute;
+  left: 0;
+  top: 0.8rem;
+  color: var(--text-tertiary);
+  font-family: "Source Code Pro", "Monaco", "Consolas", monospace;
+  font-size: 0.75rem;
+}
+.nb-input[data-prompt-number]::before { content: "In [" attr(data-prompt-number) "]:"; }
+.nb-output[data-prompt-number]::before { content: "Out [" attr(data-prompt-number) "]:"; }
+.nb-input .code-wrapper,
+.nb-output .code-wrapper { margin: 0; }
+.nb-input pre,
+.nb-output pre {
+  margin: 0;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+.nb-output pre { color: var(--text-secondary); }
+.nb-output .nb-pyerr { color: #a44646; }
+.nb-html-output,
+.nb-svg-output { overflow-x: auto; }
+.nb-image-output {
+  max-width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+}
+.nb-latex-output { overflow-x: auto; }
+
+@media (max-width: 640px) {
+  .notebook-page { padding-top: 3rem; }
+  .nb-input,
+  .nb-output { padding-left: 0; }
+  .nb-input[data-prompt-number]::before,
+  .nb-output[data-prompt-number]::before {
+    position: static;
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+}
+
 /* ── Footnotes ─────────────────────────────────────────────────────────── */
 
 /* Accessible label supplied by remark-rehype; not a visible section heading. */

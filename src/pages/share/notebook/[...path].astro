@@ -1,0 +1,38 @@
+---
+import { readFileSync } from "node:fs";
+import Base from "../../../layouts/Base.astro";
+import Toggles from "../../../components/Toggles.astro";
+import { getShareManifest } from "../../../lib/share";
+import { isNotebookFile, renderNotebook } from "../../../lib/notebook";
+
+// Static even in SSR builds: notebookjs/JSDOM is needed only at build time.
+export const prerender = true;
+
+export function getStaticPaths() {
+  const manifest = getShareManifest();
+  return [...manifest.rootFiles, ...manifest.postFiles]
+    .filter((file) => isNotebookFile(file.name))
+    .map((file) => ({
+      params: { path: file.route },
+      props: {
+        name: file.name,
+        content: renderNotebook(readFileSync(file.absPath, "utf-8"), file.name),
+      },
+    }));
+}
+
+const { name, content } = Astro.props;
+---
+
+<Base title={name} description={`Jupyter Notebook: ${name}`}>
+  <Toggles alwaysVisibleOnMobile={true} />
+  <main class="notebook-main">
+    <article class="notebook-page">
+      <header class="notebook-header">
+        <p>Jupyter Notebook</p>
+        <h1>{name}</h1>
+      </header>
+      <div class="notebook-content" set:html={content} />
+    </article>
+  </main>
+</Base>

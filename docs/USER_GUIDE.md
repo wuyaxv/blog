@@ -434,6 +434,18 @@ MDX 支持直接写 HTML 标签。对于目录（TOC），系统会**自动提�
 
 引用编号（`[1]`, `[2]`...）按在正文中**首次出现顺序**自动分配。同一文献多次引用在文末使用相同编号。
 
+### 2.8 Jupyter Notebook（.ipynb）
+
+将 Notebook 放入文章的同名资源目录，例如 `src/content/blog/my-post/analysis.ipynb`，然后在正文中写普通链接：
+
+```markdown
+[the notebook](analysis.ipynb)
+```
+
+点击后会在新标签页打开静态阅读页，直接显示 Markdown、代码和已保存的输出，而不是下载或显示原始 JSON。原始附件 URL 仍然保留。支持图片、文本、错误输出和常见 KaTeX 数学表达式；不会执行 Notebook 或其中的 JavaScript，交互式控件请以静态输出代替。
+
+Notebook 沿用附件白名单：只有被非草稿文章引用才会生成页面。完整示例、安全规则和实现说明见 [Jupyter Notebook 阅读页](./NOTEBOOKS.md)。
+
 ---
 
 ## 3. Frontmatter 完整参考

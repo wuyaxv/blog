@@ -12,6 +12,7 @@ wuyaxv is a personal blog built with Astro 7, deployed on Vercel with Docker sup
 |---|---|
 | Blog | MDX (Markdown + KaTeX + Shiki + GFM footnotes), Content Layer API |
 | Sharing | Directory-driven unlisted posts in `src/content/blog/share/`, optional standalone navigation isolation, referenced-file allowlist |
+| Notebook reader | Build-time notebookjs rendering for linked `.ipynb` assets; sanitized static HTML, no notebook execution |
 | Visit tracking | Self-hosted PV/UV tracking, opt-in via `tracking.enabled` in config |
 | Admin dashboard | ECharts 6: timeline, geo distribution, page ranking, realtime feed |
 | Internationalization | Chinese/English UI toggle, cookie-persisted, `data-i18n` attribute-driven |
@@ -54,6 +55,8 @@ wuyaxv is a personal blog built with Astro 7, deployed on Vercel with Docker sup
 **Font Awesome self-hosted.** FA is installed via npm and cached to `public/assets/fa/` at build via `scripts/cache-assets.js`. No CDN dependency for icons.
 
 **GFM footnotes without client JavaScript.** Astro's GFM parser creates numbered superscript references, an ordered list and bidirectional anchors. `rehypeFootnotes` adds styling hooks, changes the accessibility-only label to a non-TOC element, and places the section before the license and bibliography.
+
+**Static Notebook rendering.** Linked `.ipynb` attachments are parsed by notebookjs at build time. DOMPurify sanitizes markup and JavaScript outputs are removed. `/share/notebook/[...path]` is always prerendered, including SSR builds, so JSDOM never becomes a runtime dependency.
 
 **No JS framework on public pages.** The blog uses only vanilla inline scripts for toggles. ECharts loads only on the admin dashboard.
 
@@ -252,6 +255,7 @@ site/
 │   │   ├── citation.ts               # BibTeX parsing and reference formatting
 │   │   ├── citation.test.ts          # Citation module unit tests
 │   │   ├── footnote.ts                # Footnote styling hooks, TOC-safe label, backmatter ordering
+│   │   ├── notebook.ts                # notebookjs rendering + JavaScript-output removal
 │   │   ├── post-image.ts             # Post-local image resolution + -dark theme variants
 │   │   ├── post-image.test.ts        # Post image plugin unit tests
 │   │   ├── post-location.ts           # Post/share URLs, homepage redirect links, standalone predicate
@@ -267,7 +271,8 @@ site/
 │   │   │   └── [slug].astro           # Public post page (blog root, status != draft)
 │   │   ├── share/
 │   │   │   ├── [name].astro           # Unlisted post page (share/, non-draft only)
-│   │   │   └── [name].ts              # Allowlisted public attachments
+│   │   │   ├── [name].ts              # Allowlisted public attachments
+│   │   │   └── notebook/[...path].astro # Prerendered Notebook reader
 │   │   ├── [post]/share/[file].ts     # Allowlisted post-directory attachments
 │   │   ├── admin/
 │   │   │   ├── login.astro            # Admin login form
