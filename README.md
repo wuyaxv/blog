@@ -156,6 +156,8 @@ $$ E = mc^2 $$
 
 Markdown and MDX support GFM footnotes: use `[^note]` in the body and `[^note]: Footnote content` for the definition. Numbered superscripts link to an ordered list before the license and bibliography.
 
+Jupyter notebooks stored in a post's asset directory can be linked with `[the notebook](analysis.ipynb)`. The link opens a static, sanitized reader powered by notebookjs; no Python runtime or notebook JavaScript execution is required.
+
 Supported `tag` values: `tech`, `life`, `math`. `status` accepts only `publish` (the default) and `draft`. Add `redirect: "https://example.com"` to make the homepage title open that URL instead of the post; the normal post route remains available. To share an unlisted post at `/share/<slug>`, place the post and its same-named asset directory in `src/content/blog/share/`; `status: share` is not supported. Add `standalone: true` there to remove blog navigation while keeping language and theme controls on desktop and mobile.
 
 The frontmatter schema is validated at build time. Invalid fields cause a build error.
@@ -222,6 +224,7 @@ Navigate to `/admin/login`, enter `ADMIN_PASSWORD`, and access the stats dashboa
 - [Pseudocode](docs/PSEUDOCODE.md) — algorithm2e-style pseudocode blocks (pseudocode.js)
 - [License](docs/LICENSE.md) — per-post license declarations (Creative Commons & mainstream licenses)
 - [Sharing](docs/SHARING.md) — share-directory posts, standalone pages, cross-post links, file attachments
+- [Notebooks](docs/NOTEBOOKS.md) — static, sanitized Jupyter Notebook reader for linked `.ipynb` assets
 
 ## License
 

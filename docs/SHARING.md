@@ -102,6 +102,7 @@ status: publish # 可省略；这里只表示非草稿，不会让它进入博�
 ```markdown
 [python实现](verify.py)
 [数据包](bundle.zip)
+[the notebook](analysis.ipynb)
 ```
 
 **普通文章的查找顺序**（先找到先用）：
@@ -130,6 +131,7 @@ status: publish # 可省略；这里只表示非草稿，不会让它进入博�
 
 - 所有附件链接（以及分享文章链接）都会带上 `target="_blank" rel="noopener noreferrer"`，点击后**新开标签页**，不会离开当前阅读页面
 - **文本/代码类**（`.py` `.js` `.ts` `.c` `.rs` `.go` `.sh` `.json` `.yaml` `.md` `.txt` `.csv` 等，含 `.html`）：以 `text/plain` 在浏览器中直接打开显示源码
+- **Jupyter Notebook**（`.ipynb`）：进入 `/share/notebook/...` 静态阅读页，显示 Markdown、代码和已有输出；原始附件路由仍保留下载响应。详见 [NOTEBOOKS.md](./NOTEBOOKS.md)
 - **其他**（`.zip` 等二进制）：以 `application/octet-stream` + `Content-Disposition: attachment` 触发下载
 
 文件未找到时链接保持原样并输出构建警告。支持中文等非 ASCII 文件名（URL 自动编码）。

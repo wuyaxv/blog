@@ -58,6 +58,7 @@ beforeAll(() => {
 
   mkdirSync(join(root, "2026-01-01-pub"));
   writeFileSync(join(root, "2026-01-01-pub", "impl.py"), "print('hi')\n");
+  writeFileSync(join(root, "2026-01-01-pub", "analysis.ipynb"), "{}\n");
   mkdirSync(join(root, "2026-01-03-draft"));
   writeFileSync(join(root, "2026-01-03-draft", "secret.py"), "secret\n");
   mkdirSync(join(root, "share", "2026-01-02-shared"));
@@ -223,6 +224,7 @@ describe("contentHeaders", () => {
     expect(h["Content-Type"]).toBe("application/octet-stream");
     expect(h["Content-Disposition"]).toContain("attachment");
     expect(h["Content-Disposition"]).toContain("bundle.zip");
+    expect(contentHeaders("analysis.ipynb")["Content-Disposition"]).toContain("attachment");
   });
 });
 
@@ -260,6 +262,15 @@ describe("remarkPostLinks", () => {
     const html = render("[code](impl.py) and [f](common.txt)");
     expect(html).toContain('href="/2026-01-01-pub/share/impl.py"');
     expect(html).toContain('href="/share/common.txt"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+  });
+
+  it("opens notebooks in the static reader instead of downloading raw JSON", () => {
+    const html = render("[the notebook](analysis.ipynb)");
+    expect(html).toContain(
+      'href="/share/notebook/2026-01-01-pub/share/analysis.ipynb"',
+    );
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
   });

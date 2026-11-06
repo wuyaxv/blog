@@ -331,8 +331,13 @@ function rewriteTarget(
     );
     return null;
   }
-  // Attachments (code, archives, ...) also open in a new tab.
-  return { url: `/${file.route}`, newTab: true };
+  // Notebooks get a static reader page; the original attachment route remains
+  // available for downloading the source JSON. Other attachments retain their
+  // direct URLs. Both open in a new tab.
+  const url = file.name.toLowerCase().endsWith(".ipynb")
+    ? `/share/notebook/${file.route}`
+    : `/${file.route}`;
+  return { url, newTab: true };
 }
 
 function postIdFromVfile(file: any, root: string): string | undefined {

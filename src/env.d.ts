@@ -11,3 +11,15 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+declare module "notebookjs" {
+  interface RenderedNotebook {
+    render(): { outerHTML: string };
+  }
+  interface NotebookJs {
+    parse(value: unknown): RenderedNotebook;
+    executeJavaScript: boolean;
+  }
+  const nb: NotebookJs;
+  export default nb;
+}
