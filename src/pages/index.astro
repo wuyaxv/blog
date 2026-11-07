@@ -9,10 +9,9 @@ import { getCollection } from "astro:content";
 
 import { site } from "../config";
 import { comparePosts } from "../lib/utils";
-import { isSharePost } from "../lib/post-location";
 
 const posts = (await getCollection("blog")).filter(
-  (p) => p.data.status === "publish" && !isSharePost(p.id),
+  (p) => p.data.status === "publish",
 );
 posts.sort(comparePosts);
 ---

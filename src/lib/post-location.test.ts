@@ -8,21 +8,21 @@ import {
 } from "./post-location";
 
 describe("post location", () => {
-  it("derives sharing from the share/ collection prefix", () => {
-    expect(isSharePost("my-post")).toBe(false);
-    expect(isSharePost("share")).toBe(false);
-    expect(isSharePost("share/my-post")).toBe(true);
-    expect(isSharePost("nested/share/my-post")).toBe(false);
+  it("derives sharing from the collection, not the filename", () => {
+    expect(isSharePost({ id: "my-post", collection: "blog" })).toBe(false);
+    expect(isSharePost({ id: "my-post", collection: "share" })).toBe(true);
+    expect(isSharePost({ id: "share" })).toBe(false);
+    expect(isSharePost({ id: "share/my-post" })).toBe(false);
   });
 
-  it("removes only the share/ prefix from public slugs", () => {
-    expect(postSlug("my-post")).toBe("my-post");
-    expect(postSlug("share/my-post")).toBe("my-post");
+  it("uses the filename id as the public slug in both collections", () => {
+    expect(postSlug({ id: "my-post", collection: "blog" })).toBe("my-post");
+    expect(postSlug({ id: "my-post", collection: "share" })).toBe("my-post");
   });
 
-  it("builds the matching public URL", () => {
-    expect(postUrl({ id: "my-post" })).toBe("/posts/my-post");
-    expect(postUrl({ id: "share/my-post" })).toBe("/share/my-post");
+  it("builds matching public URLs even for identical ids", () => {
+    expect(postUrl({ id: "my-post", collection: "blog" })).toBe("/posts/my-post");
+    expect(postUrl({ id: "my-post", collection: "share" })).toBe("/share/my-post");
   });
 
   it("uses the normal post URL on the homepage when redirect is absent", () => {
@@ -48,9 +48,9 @@ describe("post location", () => {
     expect(postIndexHref({ id: "my-post", data: { redirect: "   " } })).toBe("/posts/my-post");
   });
 
-  it("enables standalone only for posts in the share directory", () => {
-    expect(isStandaloneShare({ id: "share/my-post", data: { standalone: true } })).toBe(true);
-    expect(isStandaloneShare({ id: "my-post", data: { standalone: true } })).toBe(false);
-    expect(isStandaloneShare({ id: "share/my-post", data: {} })).toBe(false);
+  it("enables standalone only for the share collection", () => {
+    expect(isStandaloneShare({ id: "my-post", collection: "share", data: { standalone: true } })).toBe(true);
+    expect(isStandaloneShare({ id: "my-post", collection: "blog", data: { standalone: true } })).toBe(false);
+    expect(isStandaloneShare({ id: "my-post", collection: "share", data: {} })).toBe(false);
   });
 });

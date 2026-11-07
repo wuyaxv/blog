@@ -1,7 +1,5 @@
-import { postSlug } from "./post-location";
-
 /**
- * Bilingual mirror pairing for blog posts.
+ * Bilingual mirror pairing for blog and share posts.
  *
  * Naming convention: a Chinese post and its English mirror share the same
  * base id (date + slug); the English version appends `-en`:
@@ -13,7 +11,13 @@ export type PostLang = "zh" | "en";
 
 export interface PostLangLike {
   id: string;
+  collection?: "blog" | "share" | undefined;
   data: { lang?: PostLang | undefined };
+}
+
+/** Unique map key even when blog/ and share/ contain the same filename. */
+export function postKey(post: PostLangLike): string {
+  return `${post.collection ?? "blog"}:${post.id}`;
 }
 
 /** Effective language of a post (frontmatter `lang`, defaulting to zh). */
@@ -24,17 +28,15 @@ export function postLang(post: PostLangLike): PostLang {
 /**
  * Base id shared by both mirrors of a bilingual pair. The `-en` suffix is
  * stripped only from English posts — a Chinese post keeps its id as-is.
+ * Collection names are excluded, allowing public/share cross-pairing.
  */
 export function basePostId(post: PostLangLike): string {
-  // The share directory is a visibility boundary, not part of the filename
-  // slug, so moving a mirror into or out of it does not break pairing.
-  const id = postSlug(post.id);
-  return postLang(post) === "en" ? id.replace(/-en$/, "") : id;
+  return postLang(post) === "en" ? post.id.replace(/-en$/, "") : post.id;
 }
 
 /**
- * Map of post id → mirror post id for every post that has both a Chinese
- * and an English version. Posts without a mirror are absent from the map.
+ * Map of collection-qualified post key → mirror key for every post that has
+ * both a Chinese and an English version. Posts without a mirror are absent.
  */
 export function buildMirrorMap<T extends PostLangLike>(
   posts: T[],
@@ -50,8 +52,8 @@ export function buildMirrorMap<T extends PostLangLike>(
   const mirrors = new Map<string, string>();
   for (const { zh, en } of byBase.values()) {
     if (zh && en) {
-      mirrors.set(zh.id, en.id);
-      mirrors.set(en.id, zh.id);
+      mirrors.set(postKey(zh), postKey(en));
+      mirrors.set(postKey(en), postKey(zh));
     }
   }
   return mirrors;

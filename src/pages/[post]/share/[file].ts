@@ -7,7 +7,7 @@ import { getShareManifest, contentHeaders } from "../../../lib/share";
 export const prerender = true;
 
 // Serves files referenced from post content that live in the post's own asset
-// directory (src/content/blog/[share/]<post>/<file>) at /<post>/share/<file>.
+// directory (src/content/{blog|share}/<post>/<file>) at /<post>/share/<file>.
 // Only allowlisted files get a route — anything else (unreferenced files,
 // traversal attempts, files of draft posts) has no path and 404s.
 export function getStaticPaths() {

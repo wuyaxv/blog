@@ -244,7 +244,7 @@ describe("resolveBibPath", () => {
   it("resolves share-post bibliographies inside the share directory", () => {
     const result = resolveBibPath("share/test-post");
     expect(result!.endsWith(
-      "src/content/blog/share/test-post/references.bib",
+      "src/content/share/test-post/references.bib",
     )).toBe(true);
   });
 
@@ -611,11 +611,11 @@ describe("rehypeCitationPlugin", () => {
       createParagraph([createTextNode("[@lamport1978time].")]),
     ]);
     plugin(tree, {
-      path: "/Users/wuyaxu/WorkSpace/site/src/content/blog/share/test-post.md",
+      path: "/Users/wuyaxu/WorkSpace/site/src/content/share/test-post.md",
     });
 
     expect(JSON.stringify(tree)).toContain("Per-Post Override");
-    expect(read.mock.calls.at(-1)?.[0]).toContain("src/content/blog/share/test-post/references.bib");
+    expect(read.mock.calls.at(-1)?.[0]).toContain("src/content/share/test-post/references.bib");
   });
 
   it("non-blog vfile.path uses global entries only", () => {

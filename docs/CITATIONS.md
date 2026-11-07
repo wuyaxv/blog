@@ -23,7 +23,7 @@
 
 项目的引用系统支持**三层级联**的参考文献存放方式，按优先级从高到低依次为：
 
-1. **每篇文章专属** `src/content/blog/{post-slug}/references.bib` — 仅该文章使用的引用
+1. **每篇文章专属** `src/content/blog/{post-slug}/references.bib`；分享文章使用 `src/content/share/{post-slug}/references.bib` — 仅该文章使用的引用
 2. **博客级别** `src/content/blog/references.bib` — 多篇文章共享的引用
 3. **全局托底** `src/data/references.bib` — 所有文章通用的引用
 
@@ -195,7 +195,7 @@ frontmatter 中的 nocite 条目在**所有正文引用之后**按列表顺序�
 
 | 优先级 | 层级 | 存放位置 |
 |--------|------|----------|
-| 最高 | 每篇文章专属 | `src/content/blog/{post-slug}/references.bib` |
+| 最高 | 每篇文章专属 | `src/content/{blog|share}/{post-slug}/references.bib` |
 | 中 | 博客级别 | `src/content/blog/references.bib` |
 | 低（托底） | 全局 | `src/data/references.bib` |
 
@@ -205,7 +205,7 @@ frontmatter 中的 nocite 条目在**所有正文引用之后**按列表顺序�
 
 根据引用所属范围选择对应文件：
 
-1. **文章专属引用** (仅此文章使用) — `src/content/blog/{文章slug}/references.bib`
+1. **文章专属引用** (仅此文章使用) — `src/content/{blog|share}/{文章slug}/references.bib`
 2. **博客共享引用** (多篇文章使用) — `src/content/blog/references.bib`
 3. **全局通用引用** (整个站点使用) — `src/data/references.bib`
 
@@ -412,7 +412,7 @@ git push
 
 检查 citekey 是否与 `.bib` 文件中的条目完全一致（不区分大小写）。确认 citekey 存在于以下三个位置之一（按优先级从高到低）：
 
-1. `src/content/blog/{文章slug}/references.bib` — 文章专属
+1. `src/content/{blog|share}/{文章slug}/references.bib` — 文章专属
 2. `src/content/blog/references.bib` — 博客级别
 3. `src/data/references.bib` — 全局托底
 

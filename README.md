@@ -158,7 +158,7 @@ Markdown and MDX support GFM footnotes: use `[^note]` in the body and `[^note]: 
 
 Jupyter notebooks stored in a post's asset directory can be linked with `[the notebook](analysis.ipynb)`. The link opens a static, sanitized reader powered by notebookjs; no Python runtime or notebook JavaScript execution is required.
 
-Supported `tag` values: `tech`, `life`, `math`. `status` accepts only `publish` (the default) and `draft`. Add `redirect: "https://example.com"` to make the homepage title open that URL instead of the post; the normal post route remains available. To share an unlisted post at `/share/<slug>`, place the post and its same-named asset directory in `src/content/blog/share/`; `status: share` is not supported. Add `standalone: true` there to remove blog navigation while keeping language and theme controls on desktop and mobile.
+Supported `tag` values: `tech`, `life`, `math`. `status` accepts only `publish` (the default) and `draft`. Add `redirect: "https://example.com"` to make the homepage title open that URL instead of the post; the normal post route remains available. To share an unlisted post at `/share/<slug>`, place the post and its same-named asset directory in `src/content/share/`; `status: share` is not supported. Add `standalone: true` there to remove blog navigation while keeping language and theme controls on desktop and mobile.
 
 The frontmatter schema is validated at build time. Invalid fields cause a build error.
 

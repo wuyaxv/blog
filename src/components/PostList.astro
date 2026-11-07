@@ -1,16 +1,16 @@
 ---
 import PostCard from "./PostCard.astro";
 import type { CollectionEntry } from "astro:content";
-import { buildMirrorMap } from "../lib/post-lang";
+import { buildMirrorMap, postKey } from "../lib/post-lang";
 
 const { posts } = Astro.props as { posts: CollectionEntry<"blog">[] };
 const mirrors = buildMirrorMap(posts);
-const byId = new Map(posts.map((p) => [p.id, p]));
+const byKey = new Map(posts.map((p) => [postKey(p), p]));
 // A bilingual pair collapses into one card rendered for its zh member;
 // the en member is passed along and toggled inside the card.
 const cards = posts
-  .filter((p) => !(p.data.lang === "en" && mirrors.has(p.id)))
-  .map((p) => ({ post: p, mirror: byId.get(mirrors.get(p.id) ?? "") }));
+  .filter((p) => !(p.data.lang === "en" && mirrors.has(postKey(p))))
+  .map((p) => ({ post: p, mirror: byKey.get(mirrors.get(postKey(p)) ?? "") }));
 ---
 
 <ul class="post-list">

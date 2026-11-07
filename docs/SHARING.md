@@ -2,7 +2,7 @@
 
 两类相关的功能：
 
-1. **`share` 目录文章**：放在 `src/content/blog/share/` 下的非草稿文章不在首页列表、RSS、sitemap 中出现，但通过直接链接可正常访问（排版与 publish 文章一致）——适合定理卡片、不想公开发布但希望被引用的笔记
+1. **`share` 目录文章**：放在 `src/content/share/` 下的非草稿文章不在首页列表、RSS、sitemap 中出现，但通过直接链接可正常访问（排版与 publish 文章一致）——适合定理卡片、不想公开发布但希望被引用的笔记
 2. **正文互链与附件**：在 Markdown 中用普通链接语法引用其他博客文章或本地文件（代码、压缩包等），构建时自动解析为正确的 URL
 
 ---
@@ -23,11 +23,12 @@
 
 ## 1. share 目录文章
 
-**是否分享完全由文件位置决定，不再使用 `status: share`。** 将文章及其附属资源目录放入 `src/content/blog/share/` 即可：
+**是否分享完全由文件位置决定，不再使用 `status: share`。** 将文章及其附属资源目录放入 `src/content/share/` 即可：
 
 ```text
-src/content/blog/
-├── 2026-05-16-public-post.md          # 普通文章
+src/content/
+├── blog/
+│   └── 2026-05-16-public-post.md      # 普通文章
 └── share/
     ├── 2026-04-13-math-description.md # 分享文章
     ├── 2026-04-13-math-description/   # 该文章的附属资源目录
@@ -53,15 +54,15 @@ status: publish # 可省略；这里只表示非草稿，不会让它进入博�
 - 页面正常渲染于 `https://<站点>/share/2026-04-13-math-description`，排版、TOC、打印等与 publish 文章一致
 - **不出现**在：首页列表、RSS、sitemap
 - `/posts/<slug>` 路径**不可访问**（404），只有 `/share/<slug>` 有效
-- 双语配对、语言切换按钮等照常工作；`share/` 是可见性边界，不属于对外 slug
+- 双语配对、语言切换按钮等照常工作，并支持镜像分别位于 `blog/` 与 `share/` 两个 collection
 - `status: draft` 仍可放在分享目录中，此时文章和附件都不生成路由
 
 三种情况对比：
 
 | 文件位置与 frontmatter | 首页/RSS/sitemap | 访问路径 | 目录下附件 |
 |---|---|---|---|
-| 博客根目录 + `publish`（默认） | 正常收录 | `/posts/<slug>` | 被引用后可下载 |
-| `share/` + `publish`（默认） | 不收录 | `/share/<slug>` | 被引用后可下载 |
+| `src/content/blog/` + `publish`（默认） | 正常收录 | `/posts/<slug>` | 被引用后可下载 |
+| `src/content/share/` + `publish`（默认） | 不收录 | `/share/<slug>` | 被引用后可下载 |
 | 任一位置 + `draft` | 不收录 | **无**（任何 URL 均 404） | 一律不可下载 |
 
 > frontmatter 的 `status` 只接受 `publish` 和 `draft`。旧的 `status: share` 会在内容校验时报错；分享文章即使写的是 `publish`，也因为位于 `share/` 而只在分享路由出现。
@@ -112,8 +113,8 @@ status: publish # 可省略；这里只表示非草稿，不会让它进入博�
 
 **分享文章的查找顺序**：
 
-1. 当前文章的资源目录：`src/content/blog/share/<本文slug>/verify.py`
-2. 分享目录：`src/content/blog/share/verify.py`
+1. 当前文章的资源目录：`src/content/share/<本文slug>/verify.py`
+2. 分享目录：`src/content/share/verify.py`
 3. 博客根目录：`src/content/blog/verify.py`（兼容已有公共附件）
 
 **生成的 URL**：
@@ -123,7 +124,7 @@ status: publish # 可省略；这里只表示非草稿，不会让它进入博�
 | 普通或分享文章的资源目录 | `/<文章slug>/share/<文件名>` |
 | 博客根目录或 `share/` 中的公共文件 | `/share/<文件名>` |
 
-源文件路径中的 `share/` 不会重复出现在文章资源 URL 中。例如 `src/content/blog/share/note/verify.py` 仍生成 `/note/share/verify.py`。
+源文件路径中的 `share/` 不会重复出现在文章资源 URL 中。例如 `src/content/share/note/verify.py` 仍生成 `/note/share/verify.py`。
 
 **同名冲突会阻止构建**：如果两个不同的磁盘文件被引用后映射到同一 URL，构建会报错并列出冲突路由和两个文件路径。例如，博客根目录与 `share/` 中不能同时提供被引用的 `data.txt`；普通文章和分享文章若使用相同 slug，其资源目录中也不能同时引用同名文件。请重命名文件或调整资源目录。多篇文章重复引用**同一个**磁盘文件不受影响，仍会正常去重。
 
@@ -149,7 +150,7 @@ status: publish # 可省略；这里只表示非草稿，不会让它进入博�
 
 ## 5. standalone 独立分享页
 
-分享文章可继续使用 frontmatter 的 `standalone` 字段。例如 `src/content/blog/share/some-note.md`：
+分享文章可继续使用 frontmatter 的 `standalone` 字段。例如 `src/content/share/some-note.md`：
 
 ```yaml
 ---
@@ -218,10 +219,12 @@ share:
 
 ## 8. 从旧版 status share 迁移
 
-对每篇旧的分享文章：
+**如果之前已经使用嵌套的 `src/content/blog/share/`**：将该目录中的文章、同名资源目录和公共附件整体移动到 `src/content/share/`。已经是 `publish` / `draft` 的 frontmatter 无需再次修改，对外 URL 不变。
 
-1. 将 `src/content/blog/<slug>.md`（或 `.mdx`）移到 `src/content/blog/share/<slug>.md`
-2. 若有同名资源目录，将 `src/content/blog/<slug>/` 一并移到 `src/content/blog/share/<slug>/`
+**如果仍使用更早的 frontmatter `status: share`**，对每篇旧分享文章执行：
+
+1. 将 `src/content/blog/<slug>.md`（或 `.mdx`）移到 `src/content/share/<slug>.md`
+2. 若有同名资源目录，将 `src/content/blog/<slug>/` 一并移到 `src/content/share/<slug>/`
 3. 删除 `status: share`；需要可访问时改成 `status: publish` 或直接删除该字段，需要继续隐藏时改成 `status: draft`
 4. `standalone: true` 无需修改
 5. 重新运行 `npm run build`
@@ -234,7 +237,7 @@ share:
 不会主动发现：不出现在 sitemap 和任何列表页。但被公开文章链接后仍可能被爬虫跟进——如需真正保密请用 `draft`。
 
 **Q：可以在分享文章里再引用其他文章/附件吗？**
-可以，规则完全一致；附件会优先从 `src/content/blog/share/` 中解析。
+可以，规则完全一致；附件会优先从 `src/content/share/` 中解析。
 
 **Q：附件文件名可以带目录吗？**
 不可以。只允许文件名本身（如 `verify.py`），`sub/dir/file.py` 会被拒绝。把文件平铺在文章资源目录、分享目录或博客根目录即可。

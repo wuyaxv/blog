@@ -11,7 +11,7 @@ wuyaxv is a personal blog built with Astro 7, deployed on Vercel with Docker sup
 | Capability | Implementation |
 |---|---|
 | Blog | MDX (Markdown + KaTeX + Shiki + GFM footnotes), Content Layer API |
-| Sharing | Directory-driven unlisted posts in `src/content/blog/share/`, optional standalone navigation isolation, referenced-file allowlist |
+| Sharing | Directory-driven unlisted posts in `src/content/share/`, optional standalone navigation isolation, referenced-file allowlist |
 | Notebook reader | Build-time notebookjs rendering for linked `.ipynb` assets; sanitized static HTML, no notebook execution |
 | Visit tracking | Self-hosted PV/UV tracking, opt-in via `tracking.enabled` in config |
 | Admin dashboard | ECharts 6: timeline, geo distribution, page ranking, realtime feed |
@@ -220,8 +220,8 @@ site/
 │   ├── content.config.ts              # Content Collection schema (Zod, Content Layer API)
 │   ├── env.d.ts                       # TypeScript env declarations
 │   ├── content/
-│   │   └── blog/                      # Public MDX posts (Content Collection)
-│   │       └── share/                 # Unlisted posts + their asset directories; drafts remain inaccessible
+│   │   ├── blog/                      # Public MDX posts (blog Content Collection)
+│   │   └── share/                     # Parallel share collection: unlisted posts + asset directories
 │   ├── components/                    # Astro components
 │   │   ├── Nav.astro                  # Navigation links — i18n-aware
 │   │   ├── Menu.astro                 # Mobile menu toggle
@@ -259,7 +259,7 @@ site/
 │   │   ├── post-image.ts             # Post-local image resolution + -dark theme variants
 │   │   ├── post-image.test.ts        # Post image plugin unit tests
 │   │   ├── post-location.ts           # Post/share URLs, homepage redirect links, standalone predicate
-│   │   ├── post-lang.ts               # Bilingual mirror pairing (ignores the share/ visibility prefix)
+│   │   ├── post-lang.ts               # Bilingual pairing across blog/share with collection-qualified keys
 │   │   ├── share.ts                   # Cross-post links + referenced-attachment allowlist for both content roots
 │   │   └── utils.ts                   # Date formatting, slugify
 │   ├── pages/                         # File-based routing
@@ -399,7 +399,7 @@ The script copies only the two weights used by contact icons (`fa-brands`, `fa-s
 
 **Data Flow:**
 
-1. **Blog content:** MDX files → Content Collections → static HTML at build → Vercel CDN. Collection ids retain `share/`; `post-location.ts` strips that prefix from external URLs. Root `publish` posts use `/posts/<slug>` and feeds/listings, non-draft `share/` posts use only `/share/<slug>`, and drafts have no page or attachment routes.
+1. **Blog content:** MDX files → parallel `blog` and `share` Content Collections → static HTML at build → Vercel CDN. Both collections use filename ids as public slugs; `postKey()` qualifies bilingual-map keys by collection. Blog `publish` posts use `/posts/<slug>` and feeds/listings, non-draft share posts use only `/share/<slug>`, and drafts have no page or attachment routes.
 2. **Visit tracking:** Client JS → `POST /api/visit` → serverless function → `lib/visit.ts` (bot check + geo lookup + IP hash) → Turso INSERT
 3. **Admin dashboard:** Login form → client-side `SHA-256(password)` → `sessionStorage` → all `/api/stats/*` calls include `Authorization: Bearer <hash>` → `lib/auth.ts` verifies → `lib/stats.ts` queries Turso → JSON → ECharts renders
 4. **Configuration:** `config.yaml` → `src/config.ts` (parsed at startup) → all components import typed config
@@ -664,7 +664,7 @@ npm run build
 
 | 层级 | 路径 | 说明 |
 |---|---|---|
-| Level 1 (最高) | `src/content/blog/{post-slug}/references.bib` | 文章级引用，优先级最高 |
+| Level 1 (最高) | `src/content/{blog|share}/{post-slug}/references.bib` | 文章级引用，按文章所在 collection 解析，优先级最高 |
 | Level 2 | `src/content/blog/references.bib` | 博客级引用，覆盖全局 |
 | Level 3 (回退) | `src/data/references.bib` | 全局引用，加载顺序最先 |
 
@@ -672,15 +672,15 @@ npm run build
 
 1. 先加载全局 `src/data/references.bib`，写入 `Map`
 2. 再加载博客级 `src/content/blog/references.bib`，同名键覆盖
-3. 如果提供了 slug，加载文章级 `src/content/blog/{slug}/references.bib`，最终覆盖
+3. 如果提供了 slug，加载文章级 `src/content/blog/{slug}/references.bib` 或 `src/content/share/{slug}/references.bib`，最终覆盖
 
 ### 路径安全
 
 `resolveBibPath(slug)` 负责将 slug 转换为文件系统路径：
 
 - 空 slug 返回博客级引用路径
-- 拒绝包含 `/` 或 `..` 的 slug，防止路径遍历攻击
-- 返回 `join(BLOG_ROOT, slug, "references.bib")`
+- 普通文章仅接受裸 slug；分享文章仅接受内部源标识 `share/<slug>`，拒绝其他嵌套路径与 `..`
+- 分别返回 `src/content/blog/<slug>/references.bib` 或 `src/content/share/<slug>/references.bib`
 
 ### 静默错误处理
 
