@@ -31,7 +31,7 @@ src/content/blog/
 分享目录中的文章同样适用：
 
 ```text
-src/content/blog/share/
+src/content/share/
 ├── my-note.md
 └── my-note/
     └── analysis.ipynb

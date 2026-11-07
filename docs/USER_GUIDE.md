@@ -182,7 +182,7 @@ share:
 
 - `--no-date`：生成**无日期文章**——文件名不含日期前缀（`my-post.md`），frontmatter 也不含 `date` 字段，适合数学笔记、定理卡片等不随时间变化的内容
 - `--no-dir`：**不创建资源目录和 `references.bib`**，只写 `.md` 文件本身（适合纯文字、无附件的文章）
-- `--share`：将文章和资源目录写入 `src/content/blog/share/`，非草稿文章仅通过 `/share/<slug>` 访问，不进入首页/RSS/sitemap；分享由目录决定，不使用 `status: share`
+- `--share`：将文章和资源目录写入 `src/content/share/`，非草稿文章仅通过 `/share/<slug>` 访问，不进入首页/RSS/sitemap；分享由目录决定，不使用 `status: share`
 - `--standalone`：写入 `standalone: true`，配合 `--share` 生成**无博客导航的独立分享页**（无菜单、无返回链接、无页脚）；桌面和移动端均保留中英与 dark/light 开关
 
 **文件命名规则（双语文章共用 日期+slug）**：中文版无后缀（`2026-05-01-my-post.md`），英文版加 `-en` 后缀（`2026-05-01-my-post-en.md`），frontmatter 的 `lang` 字段用于区分两者。无日期文章则为 `my-post.md` / `my-post-en.md`。
@@ -463,7 +463,7 @@ Notebook 沿用附件白名单：只有被非草稿文章引用才会生成页�
 | 5 | `lang` | `"zh"` \| `"en"` | 否 | `"zh"` | 文章语言，用于双语配对 |
 | 6 | `showToc` | `boolean` | 否 | `true` | 是否显示右侧目录 |
 | 7 | `toc` | `Array<{id, depth, text}>` | 否 | 自动生成 | 自定义目录，覆盖自动提取 |
-| 8 | `status` | `"publish"` \| `"draft"` | 否 | `"publish"` | 发布状态。是否分享由文件是否位于 `src/content/blog/share/` 决定；`draft` 在任一位置都完全不可访问 |
+| 8 | `status` | `"publish"` \| `"draft"` | 否 | `"publish"` | 发布状态。是否分享由文件是否位于 `src/content/share/` 决定；`draft` 在任一位置都完全不可访问 |
 | 9 | `nocite` | `Array<string>` | 否 | 无 | 免引用列入文末参考文献的 citekey 列表（网页/博客类资料） |
 | 10 | `license` | `string` | 否 | 无 | 内容许可声明，如 `"CC BY-NC-SA 4.0"`、`"MIT"`，以一行小字显示在正文末尾、参考文献上方 |
 | 11 | `standalone` | `boolean` | 否 | `false` | 仅 `share/` 目录文章生效：独立分享页，移除菜单、返回博客链接与页脚，读者无法从该页跳转到博客其他页面 |
@@ -588,14 +588,14 @@ status: publish
 | 值与位置 | 说明 |
 |---|---|
 | 博客根目录 + `publish`（默认） | 正常显示在博客列表、RSS、详情页（`/posts/<slug>`） |
-| `src/content/blog/share/` + `publish`（默认） | **不在**首页列表、RSS、sitemap 中出现，仅可通过 `/share/<slug>` 直接访问 |
+| `src/content/share/` + `publish`（默认） | **不在**首页列表、RSS、sitemap 中出现，仅可通过 `/share/<slug>` 直接访问 |
 | 任一位置 + `draft` | 文件存在但**完全不对外暴露**——任何 URL 都 404，其目录下的附件也不可下载 |
 
-用法：草稿阶段设为 `draft`，完成后改为 `publish` 或直接删除该行；只希望通过链接分享时，把文章及其同名资源目录移入 `src/content/blog/share/`。旧版 `status: share` 已移除，会在构建校验时报错。分享文章的互链、附件与迁移步骤见 [SHARING.md](./SHARING.md)。
+用法：草稿阶段设为 `draft`，完成后改为 `publish` 或直接删除该行；只希望通过链接分享时，把文章及其同名资源目录移入 `src/content/share/`。旧版 `status: share` 已移除，会在构建校验时报错。分享文章的互链、附件与迁移步骤见 [SHARING.md](./SHARING.md)。
 
 #### `standalone` — 独立分享页
 
-文件位置：`src/content/blog/share/my-note.md`
+文件位置：`src/content/share/my-note.md`
 
 ```yaml
 status: publish

@@ -195,17 +195,19 @@ export function parseBibtex(content: string): Map<string, BibEntry> {
 
 // ── Path resolution ────────────────────────────────────────────────────────
 
-const BLOG_ROOT = resolve(process.cwd(), "src/content/blog");
+const CONTENT_ROOT = resolve(process.cwd(), "src/content");
+const BLOG_ROOT = join(CONTENT_ROOT, "blog");
 
 export function resolveBibPath(slug: string | null): string | null {
   if (slug === null) return join(BLOG_ROOT, "references.bib");
   if (!slug || slug.includes("\\")) return null;
   const parts = slug.split("/");
-  // Share posts retain `share/` in their collection id so their article-level
-  // bibliography stays beside them in src/content/blog/share/<slug>/.
+  // The internal share/<slug> source id points to the parallel share root;
+  // public blog slugs continue to resolve beneath src/content/blog.
   if (parts.length > 2 || (parts.length === 2 && parts[0] !== "share")) return null;
   if (parts.some((p) => !p || p === "." || p === "..")) return null;
-  return join(BLOG_ROOT, ...parts, "references.bib");
+  const root = parts[0] === "share" ? CONTENT_ROOT : BLOG_ROOT;
+  return join(root, ...parts, "references.bib");
 }
 
 // ── File loading ───────────────────────────────────────────────────────────
@@ -852,18 +854,18 @@ export function processCitations(
 // ── Slug extraction ───────────────────────────────────────────────────────
 
 function extractSlug(filePath: string): string | null {
-  const blogMarker = "src/content/blog/";
-  const idx = filePath.lastIndexOf(blogMarker);
-  if (idx === -1) return null;
-  const relativePath = filePath.slice(idx + blogMarker.length);
-  return relativePath.replace(/\.\w+$/, "");
+  const match = /src\/content\/(blog|share)\//.exec(filePath);
+  if (!match || match.index === undefined) return null;
+  const relativePath = filePath.slice(match.index + match[0].length);
+  const slug = relativePath.replace(/\.\w+$/, "");
+  return match[1] === "share" ? `share/${slug}` : slug;
 }
 
 // ── Rehype plugin ──────────────────────────────────────────────────────────
 
 export function rehypeCitationPlugin(): (tree: any, vfile: any) => void {
   return (tree: any, vfile: any) => {
-    const slug = vfile?.path?.includes("src/content/blog")
+    const slug = /src\/content\/(?:blog|share)\//.test(String(vfile?.path ?? ""))
       ? extractSlug(vfile.path)
       : null;
     const entries = loadCascadedEntries(slug);

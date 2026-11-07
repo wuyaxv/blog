@@ -13,7 +13,7 @@ set -euo pipefail
 #      (English posts get an -en suffix: YYYY-MM-DD-slug-en.md)
 #      With --no-date the file is just slug.md / slug-en.md and the
 #      frontmatter has no date field (undated/timeless posts).
-#      --share places the post under src/content/blog/share/ instead.
+#      --share places the post under src/content/share/ instead.
 #   2. src/content/blog/YYYY-MM-DD-slug/      — asset directory (images, refs)
 #   3. src/content/blog/YYYY-MM-DD-slug/references.bib — BibTeX references
 #      Steps 2+3 are skipped with --no-dir (only the .md file is written).
@@ -27,10 +27,11 @@ set -euo pipefail
 # left empty. The mirror asset dir + references.bib are created as well.
 #
 # All frontmatter fields match the Zod schema in src/content.config.ts.
-# BLOG_DIR overrides the blog content directory (default: src/content/blog).
+# BLOG_DIR / SHARE_DIR override the public/share content directories.
 # =============================================================================
 
 BLOG_DIR="${BLOG_DIR:-src/content/blog}"
+SHARE_DIR="${SHARE_DIR:-src/content/share}"
 
 # ── Defaults ────────────────────────────────────────────────────────────────
 TITLE=""
@@ -81,7 +82,7 @@ OPTIONS:
   --no-dir               Do not create the asset directory or references.bib;
                          only the .md file is written
   --share                Create the post and its asset directory under
-                         src/content/blog/share; non-draft posts are unlisted
+                         src/content/share; non-draft posts are unlisted
                          and reachable at /share/<slug>
   --standalone           Write standalone: true in frontmatter (use with
                          --share): the page drops the menu, back-to-blog link
@@ -103,7 +104,8 @@ LIST MODE:
   present, template otherwise).
 
 ENVIRONMENT:
-  BLOG_DIR               Blog content directory (default: src/content/blog)
+  BLOG_DIR               Public content directory (default: src/content/blog)
+  SHARE_DIR              Share content directory (default: src/content/share)
 
 EXAMPLES:
   # Quick draft (Chinese, file: <today>-my-draft-post.md)
@@ -173,7 +175,7 @@ get_fm_field() {
     ' "$1"
 }
 
-# Scan top-level *.md/*.mdx in BLOG_DIR and BLOG_DIR/share.
+# Scan top-level *.md/*.mdx in BLOG_DIR and SHARE_DIR.
 build_post_list() {
     FILES=(); STEMS=(); EXTS=(); POST_DIRS=(); POST_DISPS=()
     POST_LANGS=(); POST_STATUSES=(); POST_TITLES=()
@@ -181,7 +183,7 @@ build_post_list() {
     COUNT=0
     local all=()
     shopt -s nullglob
-    all+=( "$BLOG_DIR"/*.md "$BLOG_DIR"/*.mdx "$BLOG_DIR"/share/*.md "$BLOG_DIR"/share/*.mdx )
+    all+=( "$BLOG_DIR"/*.md "$BLOG_DIR"/*.mdx "$SHARE_DIR"/*.md "$SHARE_DIR"/*.mdx )
     shopt -u nullglob
     if (( ${#all[@]} == 0 )); then
         return 0
@@ -194,9 +196,9 @@ build_post_list() {
         base=${f##*/}
         dir=${f%/*}
         scope=""
-        other_dir="$BLOG_DIR/share"
+        other_dir="$SHARE_DIR"
         other_scope="share/"
-        if [[ "$dir" == "$BLOG_DIR/share" ]]; then
+        if [[ "$dir" == "$SHARE_DIR" ]]; then
             scope="share/"
             other_dir="$BLOG_DIR"
             other_scope=""
@@ -364,7 +366,7 @@ create_mirror() {
     echo "Next steps:"
     echo "  1. Edit $mpath (translate the ${POST_LANGS[$idx]} original)"
     echo "  2. The mirror is created as status: draft — it has no public route"
-    if [[ "$dir" == "$BLOG_DIR/share" ]]; then
+    if [[ "$dir" == "$SHARE_DIR" ]]; then
         echo "     until you set status: publish (it then remains share-only)."
     else
         echo "     or language switch until you set status: publish."
@@ -372,7 +374,11 @@ create_mirror() {
     echo "  3. Place images in ${mdir}/"
     echo "  4. Add BibTeX entries to $mbib if needed"
     echo "  5. Commit changes:"
-    echo "     cd $BLOG_DIR && git add . && git commit -m \"add ${mstem}\" && git push"
+    if [[ "$dir" == "$SHARE_DIR" ]]; then
+        echo "     cd \$(git rev-parse --show-toplevel) && git add $SHARE_DIR && git commit -m \"add ${mstem}\" && git push"
+    else
+        echo "     cd $BLOG_DIR && git add . && git commit -m \"add ${mstem}\" && git push"
+    fi
 }
 
 # Show the selected post's info and, after confirmation, create its mirror.
@@ -380,7 +386,7 @@ handle_selection() {
     local idx=$1
     local stem=${STEMS[$idx]} ext=${EXTS[$idx]} dir=${POST_DIRS[$idx]}
     local mstem=${MIRROR_STEMS[$idx]} mlang scope=""
-    if [[ "$dir" == "$BLOG_DIR/share" ]]; then scope="share/"; fi
+    if [[ "$dir" == "$SHARE_DIR" ]]; then scope="share/"; fi
     if [[ "$stem" == *-en ]]; then mlang="zh"; else mlang="en"; fi
     echo ""
     echo "  Selected: ${POST_DISPS[$idx]}"
@@ -597,7 +603,7 @@ if [[ "$NO_DATE" == "true" ]]; then
 fi
 OUTPUT_DIR="$BLOG_DIR"
 if [[ "$SHARE" == "true" ]]; then
-    OUTPUT_DIR="${BLOG_DIR}/share"
+    OUTPUT_DIR="$SHARE_DIR"
 fi
 POST_PATH="${OUTPUT_DIR}/${FILENAME}.md"
 ASSET_DIR="${OUTPUT_DIR}/${FILENAME}"
@@ -651,5 +657,9 @@ if [[ "$NO_DIR" != "true" ]]; then
     echo "  3. Add BibTeX entries to $BIB_PATH if needed"
 fi
 echo "  4. Commit changes:"
-echo "     cd $BLOG_DIR && git add . && git commit -m \"add $FILENAME\" && git push"
-echo "     cd \$(git rev-parse --show-toplevel) && git add $BLOG_DIR && git commit -m \"update blog submodule\""
+if [[ "$SHARE" == "true" ]]; then
+    echo "     cd \$(git rev-parse --show-toplevel) && git add $SHARE_DIR && git commit -m \"add $FILENAME\" && git push"
+else
+    echo "     cd $BLOG_DIR && git add . && git commit -m \"add $FILENAME\" && git push"
+    echo "     cd \$(git rev-parse --show-toplevel) && git add $BLOG_DIR && git commit -m \"update blog submodule\""
+fi

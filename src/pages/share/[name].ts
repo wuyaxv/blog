@@ -7,7 +7,7 @@ import { getShareManifest, contentHeaders } from "../../lib/share";
 export const prerender = true;
 
 // Serves referenced common files from src/content/blog/<name> or
-// src/content/blog/share/<name> at /share/<name>. Only allowlisted files get
+// src/content/share/<name> at /share/<name>. Only allowlisted files get
 // a route — anything else (unreferenced files, traversal attempts, files owned
 // by draft posts) has no path and 404s.
 export function getStaticPaths() {

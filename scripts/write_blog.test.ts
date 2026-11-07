@@ -21,7 +21,7 @@ function run(args: string, input = ""): { code: number; output: string } {
   try {
     const output = execSync(`bash scripts/write_blog.sh ${args}`, {
       cwd: process.cwd(),
-      env: { ...process.env, BLOG_DIR: blogDir },
+      env: { ...process.env, BLOG_DIR: blogDir, SHARE_DIR: join(blogDir, "share") },
       input,
       encoding: "utf-8",
       stdio: ["pipe", "pipe", "pipe"],
