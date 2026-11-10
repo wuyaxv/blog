@@ -8,31 +8,29 @@
   --accent-dim:     rgba(139,122,160,0.08);
   --border:         #e5e2dc;
   --code-bg:        #eae7e1;
-  --code-text:      #3d3a36;
-  /* Inline code sits between secondary and tertiary: muted next to body
-     text but still WCAG AA (≈5:1) at 15px. --text-tertiary is only 3.2:1. */
-  --code-inline:    #6b675f;
+  --code-text:      #000000;
+  --code-inline:    #703daa;
   --link-color:     #4f4d4a;
 
-  /* Shiki css-variables theme — minimal 3-color palette */
-  --astro-code-foreground: var(--text);
+  /* Shiki css-variables theme — xcodelighthc from vim-colors-xcode. */
+  --astro-code-foreground: #000000;
   --astro-code-background: transparent;
-  --astro-code-token-comment: var(--text-tertiary);
-  --astro-code-token-keyword: var(--text-secondary);
-  --astro-code-token-string: var(--text-secondary);
-  --astro-code-token-string-expression: var(--text-secondary);
-  --astro-code-token-function: var(--text-secondary);
-  --astro-code-token-number: var(--text-secondary);
-  --astro-code-token-constant: var(--text-secondary);
-  --astro-code-token-parameter: var(--text);
-  --astro-code-token-punctuation: var(--text-tertiary);
-  --astro-code-token-error: var(--text-secondary);
+  --astro-code-token-comment: #8a99a6;
+  --astro-code-token-keyword: #9c2191;
+  --astro-code-token-string: #ad1805;
+  --astro-code-token-string-expression: #ad1805;
+  --astro-code-token-function: #0058a1;
+  --astro-code-token-number: #272ad8;
+  --astro-code-token-constant: #703daa;
+  --astro-code-token-parameter: #355d61;
+  --astro-code-token-punctuation: #5c6873;
+  --astro-code-token-error: #ad1805;
 
-  --syn-kw:    var(--text-secondary);
-  --syn-str:   #6b8a6b;
-  --syn-cmt:   #9a9690;
-  --syn-num:   var(--text-secondary);
-  --syn-built: var(--text-secondary);
+  --syn-kw:    #9c2191;
+  --syn-str:   #ad1805;
+  --syn-cmt:   #8a99a6;
+  --syn-num:   #272ad8;
+  --syn-built: #0058a1;
 
   --h1: #222029;
   --h2: #3a354a;
@@ -54,29 +52,29 @@
   --accent-dim:     rgba(168,152,196,0.08);
   --border:         #2a2a27;
   --code-bg:        #252420;
-  --code-text:      #c8c5c0;
-  /* Dark counterpart of --code-inline (≈5.8:1 on --bg; tertiary is 3.1:1). */
-  --code-inline:    #99958f;
+  --code-text:      #ffffff;
+  --code-inline:    #e5cfff;
   --link-color:     #f0edeb;
 
-  --astro-code-foreground: var(--text);
+  /* Shiki css-variables theme — xcodedarkhc from vim-colors-xcode. */
+  --astro-code-foreground: #ffffff;
   --astro-code-background: transparent;
-  --astro-code-token-comment: var(--text-tertiary);
-  --astro-code-token-keyword: var(--text-secondary);
-  --astro-code-token-string: var(--text-secondary);
-  --astro-code-token-string-expression: var(--text-secondary);
-  --astro-code-token-function: var(--text-secondary);
-  --astro-code-token-number: var(--text-secondary);
-  --astro-code-token-constant: var(--text-secondary);
-  --astro-code-token-parameter: var(--text);
-  --astro-code-token-punctuation: var(--text-tertiary);
-  --astro-code-token-error: var(--text-secondary);
+  --astro-code-token-comment: #838991;
+  --astro-code-token-keyword: #ff85b8;
+  --astro-code-token-string: #ff8a7a;
+  --astro-code-token-string-expression: #ff8a7a;
+  --astro-code-token-function: #4ec4e6;
+  --astro-code-token-number: #d9c668;
+  --astro-code-token-constant: #cda1ff;
+  --astro-code-token-parameter: #83c9bc;
+  --astro-code-token-punctuation: #aeb7c0;
+  --astro-code-token-error: #ff8a7a;
 
-  --syn-kw:    var(--text-secondary);
-  --syn-str:   #7a9a7a;
-  --syn-cmt:   #6b6864;
-  --syn-num:   var(--text-secondary);
-  --syn-built: var(--text-secondary);
+  --syn-kw:    #ff85b8;
+  --syn-str:   #ff8a7a;
+  --syn-cmt:   #838991;
+  --syn-num:   #d9c668;
+  --syn-built: #4ec4e6;
 
   --h1: #edeaf1;
   --h2: #cbc4d6;
@@ -446,7 +444,7 @@ main { flex: 1; }
 
 pre,
 pre.astro-code {
-  background: var(--code-bg);
+  background: transparent;
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   line-height: 1.55;
