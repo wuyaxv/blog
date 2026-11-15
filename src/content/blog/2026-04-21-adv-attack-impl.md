@@ -6,7 +6,7 @@ excerpt: "一些针对机器学习模型对抗攻击算法的研究和复现"
 lang: zh
 showToc: False
 license: "CC BY-NC 4.0"
-status: publish
+status: draft
 ---
 针对深度学习模型的对抗攻击（Adversarial Attacks）指通过对模型的输入施加扰动（或者变换），来让模型产生错误行为的攻击方法。早期针对深度神经网络的对抗样本研究主要几种在图像分类任务上，攻击者通过对输入图像的像素施加微小扰动，使模型产生误分类。这种扰动通常非常微小以至于肉眼几乎无法察觉，如何施加扰动可以被转化为一个约束优化问题进行求解，进而让模型行为偏离基线水平。围绕这一问题，基于不同求解策略，催生了不同的攻击手段。比如，早期经典的攻击方法 FGSM [@goodfellow2015explainingharnessingadversarialexamples]  是将问题一阶线性近似后，通过梯度符号更新一步解出该线性化问题的闭式解，而 L-BFGS-B [@szegedy2014intriguingpropertiesneuralnetworks] 和 C&W 攻击 [@carlininicholasandwagner2017] 等则针对单个样本迭代求解约束优化问题。UAP [@moosavi2016] 通过在数据集层面迭代搜索一个通用扰动，使多数样本被误分类。关于更多相关攻击算法，可以参考 [@electronics11081283]。
 
